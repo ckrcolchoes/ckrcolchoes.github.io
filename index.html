@@ -407,7 +407,7 @@ const descP=p=>{
 const novo=(v,p)=>Math.round(v*(100-descP(p)))/100;
 const wa=t=>`https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(t)}`;
 const foto=p=>`img/${p.img.includes(".")?p.img:p.img+".webp"}`;
-const CATS={todos:"Todos",colchao:"Colchões",base:"Bases",cabeceira:"Cabeceiras",travesseiro:"Travesseiros",acessorio:"Acessórios"};
+const CATS={todos:"Todos",colchao:"Colchões",base:"Bases",cabeceira:"Cabeceiras",travesseiro:"Travesseiros",acessorio:"Acessórios",/*pascoa:"🐰 Páscoa",*/natal:"🎄 Natal"};
 const comPreco=p=>p.tamanhos.filter(t=>t[1]!=null);
 const menor=p=>{const c=comPreco(p),d=c.filter(t=>!esgT(t)),l=d.length?d:c;return l.length?l.reduce((a,b)=>a[1]<b[1]?a:b):null};
 const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
