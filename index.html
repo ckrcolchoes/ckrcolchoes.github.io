@@ -92,6 +92,23 @@ footer p+p{margin-top:4px;color:#7f8aa8}
 .black h1{font-family:Georgia,serif;font-size:clamp(38px,7vw,78px);line-height:1.02;margin:14px 0 10px}
 .black h1 em{color:var(--gold)}
 .black p{max-width:560px;color:#c8d3f0;font-size:18px}
+/* TEMA DECORATIVO (Natal, Páscoa...) - configurado em TEMAS no produtos.js */
+.black.tema{position:relative;background:linear-gradient(90deg,#0b1530ee 0%,#0b1530c4 45%,#0b1530a0 100%),var(--tema-fundo) center/cover no-repeat}
+.black.tema .intro,.black.tema .stagewrap,.black.tema .dots{position:relative;z-index:1}
+.casal{display:none;width:clamp(220px,18vw,300px);border-radius:18px;border:3px solid #fff4;box-shadow:0 18px 44px #000a;flex-shrink:0;transform:rotate(-2deg)}
+@media(min-width:1200px){.black.tema .intro{max-width:1500px}.casal{display:block}}
+@media(max-width:800px){.casal{display:block;width:min(260px,70%);transform:none}}
+.luzes{position:absolute;top:0;left:0;right:0;height:22px;display:flex;justify-content:space-around;pointer-events:none;z-index:2}
+.luzes i{width:10px;height:10px;margin-top:6px;border-radius:50%;box-shadow:0 0 10px 3px currentColor;animation:pisca 1.4s infinite}
+.luzes i:nth-child(4n+1){background:#ff3b3b;color:#ff3b3b}
+.luzes i:nth-child(4n+2){background:#ffd54a;color:#ffd54a;animation-delay:.35s}
+.luzes i:nth-child(4n+3){background:#4ac3ff;color:#4ac3ff;animation-delay:.7s}
+.luzes i:nth-child(4n){background:#7dff7a;color:#7dff7a;animation-delay:1s}
+@keyframes pisca{50%{opacity:.2}}
+.neve{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.neve b{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.8;animation:cai linear infinite}
+@keyframes cai{to{transform:translateY(1000px)}}
+@media(prefers-reduced-motion:reduce){.luzes i,.neve b{animation:none}}
 .stage{max-width:1000px;margin:0 auto;padding:56px 24px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .dots{display:flex;justify-content:center;gap:8px;padding:6px 0 30px;flex-wrap:wrap}
 .dots i{width:9px;height:9px;border-radius:99px;background:#fff4;transition:.3s}.dots i.on{background:var(--gold);width:26px}
@@ -407,7 +424,7 @@ const descP=p=>{
 const novo=(v,p)=>Math.round(v*(100-descP(p)))/100;
 const wa=t=>`https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(t)}`;
 const foto=p=>`img/${p.img.includes(".")?p.img:p.img+".webp"}`;
-const CATS={todos:"Todos",colchao:"Colchões",base:"Bases",cabeceira:"Cabeceiras",travesseiro:"Travesseiros",acessorio:"Acessórios",/*pascoa:"🐰 Páscoa",natal:"🎄 Natal"*/};
+const CATS={todos:"Todos",colchao:"Colchões",base:"Bases",cabeceira:"Cabeceiras",travesseiro:"Travesseiros",acessorio:"Acessórios"};
 const comPreco=p=>p.tamanhos.filter(t=>t[1]!=null);
 const menor=p=>{const c=comPreco(p),d=c.filter(t=>!esgT(t)),l=d.length?d:c;return l.length?l.reduce((a,b)=>a[1]<b[1]?a:b):null};
 const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -439,6 +456,27 @@ let _tt;function aviso(m){let el=$("toast");if(!el){el=document.createElement("d
 $("tel").textContent="📞 "+LOJA.telefone;$("tel2").textContent="📞 "+LOJA.telefone;$("end").textContent=LOJA.endereco;
 $("mapa").src="https://www.google.com/maps?q="+encodeURIComponent(LOJA.endereco)+"&output=embed";
 $("pct").textContent=DESCONTO+"%";
+/* ---------- Tema decorativo da época (TEMAS no produtos.js) ---------- */
+/* Para testar fora da data: abra o site com  ?tema=natal  no final do endereço */
+(function(){
+  const lista=typeof TEMAS!=="undefined"?TEMAS:[];
+  const forca=new URLSearchParams(location.search).get("tema");
+  const t=lista.find(t=>{
+    if(forca)return t.nome===forca;
+    const a=t.de?Date.parse(t.de):NaN,b=t.ate?Date.parse(t.ate):NaN;
+    return (isNaN(a)||a<=Date.now())&&(isNaN(b)||b>Date.now());
+  });
+  if(!t)return;
+  const box=document.querySelector(".black");
+  box.classList.add("tema");
+  if(t.fundo)box.style.setProperty("--tema-fundo",`url("${t.fundo}")`);
+  if(t.tag){const tg=box.querySelector(".tag");if(tg)tg.textContent=t.tag;}
+  if(t.imagem){const im=document.createElement("img");im.className="casal";im.src=t.imagem;im.alt=t.alt||"";box.querySelector(".intro").prepend(im);}
+  let h="";
+  if(t.luzesTopo)h+=`<div class="luzes">${"<i></i>".repeat(28)}</div>`;
+  if(t.neve)h+=`<div class="neve">${Array.from({length:30},()=>{const s=3+Math.random()*4;return `<b style="left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*10}s"></b>`}).join("")}</div>`;
+  box.insertAdjacentHTML("afterbegin",h);
+})();
 ["wa-top","wa-fab","wa-loja"].forEach(i=>$(i).href=wa("Olá! Vim pelo site da CKR Colchões."));
 /* Dúvidas pelo WhatsApp: antes, durante e depois da compra */
 $("wa-d1").href=wa("Olá! Estou vendo o site da CKR Colchões e tenho uma dúvida antes de comprar.");
