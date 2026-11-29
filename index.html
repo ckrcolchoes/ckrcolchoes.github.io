@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CKR Colchões">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="imagem/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
 <style>
 :root{--navy:#0b1530;--blue:#1e4fa3;--sky:#8bb6ff;--bg:#f6f4ef;--ink:#16203a;--gold:#f5b942;--red:#e5363b;--wa:#1faa59;--card:#fff;--muted:#5d6678}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1424;--ink:#e9edf7;--card:#171f35;--muted:#9aa5bf}}
@@ -334,7 +334,7 @@ body.comrel section{scroll-margin-top:170px}
 <div id="relogio" hidden role="timer" aria-live="off"></div>
 <div class="top"><span>🚚 Entrega grátis em Fortaleza em compras acima de <span id="minE"></span> · Parcele em até <span id="parc">21</span>x no cartão</span><span><button type="button" id="instTop" class="instlnk" hidden>📲 Instalar app</button><span id="tel"></span></span></div>
 <header>
-  <div class="logo"><img src="imagem/logo-ckr-3d.webp" alt="Logo CKR Colchões" class="logo-img"><span>CKR Colchões<small>FORTALEZA · CE</small></span></div>
+  <div class="logo"><img src="img/logo-ckr-3d.webp" alt="Logo CKR Colchões" class="logo-img"><span>CKR Colchões<small>FORTALEZA · CE</small></span></div>
   <nav><a href="#catalogo">Catálogo</a><a href="#duvidas">Dúvidas</a><a href="#loja">Nossa loja</a></nav>
   <div class="hr">
     <button class="bf" id="cartbtn" aria-label="Abrir carrinho — Black Friday CKR">
@@ -353,7 +353,7 @@ body.comrel section{scroll-margin-top:170px}
       <h1>Até <em id="pct">30%</em> OFF<br>em produtos selecionados</h1>
       <p>Colchões, bases e travesseiros com preço de Black Friday. Passe o mouse para parar e clique para ver o produto.</p>
     </div>
-    <img class="fachada" src="imagem/fachada.webp" alt="Fachada da loja CKR Colchões em Fortaleza">
+    <img class="fachada" src="img/fachada.webp" alt="Fachada da loja CKR Colchões em Fortaleza">
   </div>
   <div class="stagewrap"><button type="button" class="arr l" id="ant" aria-label="Produtos anteriores">‹</button><div class="stage" id="stage"></div><button type="button" class="arr r" id="prox" aria-label="Próximos produtos">›</button></div>
   <div class="dots" id="dots"></div>
@@ -407,8 +407,8 @@ body.comrel section{scroll-margin-top:170px}
 <script>
 const $=id=>document.getElementById(id);
 const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-/* Pasta das imagens no GitHub (precisa ser igual ao nome da pasta no repositório) */
-const PASTA="imagem";
+/* Pasta das imagens no GitHub: o nome REAL é "img" (o Chrome traduz para "imagem" na tela do GitHub, mas o nome verdadeiro é img) */
+const PASTA="img";
 /* Valor mínimo para entrega (vem do produtos.js: ENTREGA_MIN) */
 const MIN_ENTREGA=(typeof ENTREGA_MIN!=="undefined"&&ENTREGA_MIN>0)?ENTREGA_MIN:1000;
 const MINTXT=R(MIN_ENTREGA).replace(",00","");
