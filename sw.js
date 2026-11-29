@@ -1,8 +1,17 @@
 /* Service worker da CKR Colchões.
    Páginas e arquivos .js/.json: sempre tenta a internet primeiro (assim preços e estoque novos aparecem logo)
    e só usa a cópia salva se estiver sem internet. Imagens: usa a cópia salva e atualiza em segundo plano. */
-const V = "ckr-v2";
-const BASE = ["./", "index.html", "produtos.js", "miniaturas.js", "manifest.json", "img/logo-ckr-3d.webp"];
+const V = "ckr-v3";
+const BASE = [
+  "./",
+  "index.html",
+  "produtos.js",
+  "miniaturas.js",
+  "manifest.json",
+  "img/logo-ckr-3d.webp",
+  "imagem/natal-fundo.webp",
+  "imagem/natal-casal.webp"
+];
 
 self.addEventListener("install", e => {
   e.waitUntil(
