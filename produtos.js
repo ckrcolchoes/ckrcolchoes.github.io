@@ -60,14 +60,14 @@ const OFERTA = {
 //  fundo: foto de fundo do banner | imagem: foto/gif animado ao lado do texto
 //  tag: troca o selo amarelo do banner ("" = mantém) | luzesTopo: fio de luzes piscando | neve: neve caindo
 //  Para testar fora da data: abra o site com ?tema=natal no final do endereço.
-//  (as imagens do tema ficam na pasta "imagem" do GitHub)
+//  (as imagens do tema ficam na pasta "img" do GitHub, junto com as outras)
 // ------------------------------------------------------------
 const TEMAS = [
   { nome: "natal",
     de:  "2026-11-29T00:00:00-03:00",
     ate: "2026-12-26T23:59:00-03:00",
-    fundo:  "imagem/natal-fundo.webp",
-    imagem: "imagem/natal-casal.webp",
+    fundo:  "img/natal-fundo.webp",
+    imagem: "img/natal-casal.webp",
     alt: "Papai Noel e Mamãe Noel no colchão CKR",
     tag: "NATAL CKR",
     luzesTopo: true,
@@ -75,7 +75,7 @@ const TEMAS = [
 ];
 
 // cat: "colchao" | "base" | "cabeceira" | "travesseiro" | "acessorio"
-// img: nome do arquivo (sem .webp) dentro da pasta "imagem" do GitHub
+// img: nome do arquivo (sem .webp) dentro da pasta "img" do GitHub
 // tamanhos: [rótulo, preço da tabela, referência, estoque]
 //   preço = null  -> aparece "Consulte o preço" (coloque o número depois)
 //   estoque = null -> não mostra quantidade
