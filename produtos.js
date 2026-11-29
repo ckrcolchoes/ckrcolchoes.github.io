@@ -9,7 +9,7 @@ const LOJA = {
 
 // Valor mínimo (em R$) para a entrega em Fortaleza. Vale para os textos do site e para o carrinho.
 // Abaixo disso, o pedido vira retirada na loja.
-const ENTREGA_MIN = 1000;
+const ENTREGA_MIN = 500;
 
 // Desconto da Black Friday em %. Coloque 0 para desligar a promoção.
 // Os preços abaixo são os da tabela de estoque; o desconto é aplicado sobre eles.
