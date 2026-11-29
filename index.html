@@ -1,14 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Google tag (analytics) -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-58R76JRV"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <meta charset="utf-8">
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-58R76JRV');</script>
+<!-- End Google Tag Manager -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CKR Colchões | Black Friday em Fortaleza</title>
 <meta name="description" content="Black Friday CKR Colchões: 30% de desconto em colchões, bases e travesseiros. Av. Gomes de Matos, 148 – Montese, Fortaleza.">
@@ -23,7 +19,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CKR Colchões">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="imagem/icon-192.png">
 <style>
 :root{--navy:#0b1530;--blue:#1e4fa3;--sky:#8bb6ff;--bg:#f6f4ef;--ink:#16203a;--gold:#f5b942;--red:#e5363b;--wa:#1faa59;--card:#fff;--muted:#5d6678}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1424;--ink:#e9edf7;--card:#171f35;--muted:#9aa5bf}}
@@ -336,9 +332,9 @@ body.comrel section{scroll-margin-top:170px}
 </head>
 <body>
 <div id="relogio" hidden role="timer" aria-live="off"></div>
-<div class="top"><span>🚚 Entrega grátis em Fortaleza em compras acima de R$ 500 · Parcele em até <span id="parc">21</span>x no cartão</span><span><button type="button" id="instTop" class="instlnk" hidden>📲 Instalar app</button><span id="tel"></span></span></div>
+<div class="top"><span>🚚 Entrega grátis em Fortaleza em compras acima de <span id="minE"></span> · Parcele em até <span id="parc">21</span>x no cartão</span><span><button type="button" id="instTop" class="instlnk" hidden>📲 Instalar app</button><span id="tel"></span></span></div>
 <header>
-  <div class="logo"><img src="img/logo-ckr-3d.webp" alt="Logo CKR Colchões" class="logo-img"><span>CKR Colchões<small>FORTALEZA · CE</small></span></div>
+  <div class="logo"><img src="imagem/logo-ckr-3d.webp" alt="Logo CKR Colchões" class="logo-img"><span>CKR Colchões<small>FORTALEZA · CE</small></span></div>
   <nav><a href="#catalogo">Catálogo</a><a href="#duvidas">Dúvidas</a><a href="#loja">Nossa loja</a></nav>
   <div class="hr">
     <button class="bf" id="cartbtn" aria-label="Abrir carrinho — Black Friday CKR">
@@ -357,7 +353,7 @@ body.comrel section{scroll-margin-top:170px}
       <h1>Até <em id="pct">30%</em> OFF<br>em produtos selecionados</h1>
       <p>Colchões, bases e travesseiros com preço de Black Friday. Passe o mouse para parar e clique para ver o produto.</p>
     </div>
-    <img class="fachada" src="img/fachada.webp" alt="Fachada da loja CKR Colchões em Fortaleza">
+    <img class="fachada" src="imagem/fachada.webp" alt="Fachada da loja CKR Colchões em Fortaleza">
   </div>
   <div class="stagewrap"><button type="button" class="arr l" id="ant" aria-label="Produtos anteriores">‹</button><div class="stage" id="stage"></div><button type="button" class="arr r" id="prox" aria-label="Próximos produtos">›</button></div>
   <div class="dots" id="dots"></div>
@@ -411,24 +407,34 @@ body.comrel section{scroll-margin-top:170px}
 <script>
 const $=id=>document.getElementById(id);
 const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+/* Pasta das imagens no GitHub (precisa ser igual ao nome da pasta no repositório) */
+const PASTA="imagem";
+/* Valor mínimo para entrega (vem do produtos.js: ENTREGA_MIN) */
+const MIN_ENTREGA=(typeof ENTREGA_MIN!=="undefined"&&ENTREGA_MIN>0)?ENTREGA_MIN:1000;
+const MINTXT=R(MIN_ENTREGA).replace(",00","");
 /* Tempo das promoções (vem do produtos.js) */
 const fimMs=s=>{const t=Date.parse(s);return isNaN(t)?null:t};
 const vivo=s=>{const f=s?fimMs(s):null;return f===null||f>Date.now()};
 const PROMO_ON=()=>typeof PROMO_ENCERRA==="undefined"||!PROMO_ENCERRA||vivo(typeof PROMO_FIM!=="undefined"?PROMO_FIM:"");
-/* Desconto por produto: usa p.desconto se existir (0 = sem desconto); senão, o DESCONTO geral (só enquanto a promoção está no prazo) */
+/* O desconto de um produto vale enquanto o prazo dele (ate) estiver no ar; sem "ate", vale enquanto a promoção geral estiver no prazo */
+const baseOn=p=>(p&&p.ate)?vivo(p.ate):PROMO_ON();
+/* promo: preço fixo (só para produto com 1 tamanho e preço definido) */
+const promoFixa=p=>!!(p&&p.promo!=null&&p.tamanhos.length==1&&p.tamanhos[0][1]!=null&&baseOn(p));
+/* Desconto por produto: promo fixa > p.desconto (0 = sem desconto) > DESCONTO geral */
 const descP=p=>{
-  if(p&&p.ate&&!vivo(p.ate))return 0;                 // prazo do produto acabou
+  if(!baseOn(p))return 0;
+  if(promoFixa(p))return Math.round((1-p.promo/p.tamanhos[0][1])*100);
   if(p&&p.desconto!=null)return p.desconto;
-  return PROMO_ON()?DESCONTO:0;                       // desconto geral só vale enquanto a promoção está no prazo
+  return DESCONTO;
 };
-const novo=(v,p)=>Math.round(v*(100-descP(p)))/100;
+const novo=(v,p)=>promoFixa(p)?p.promo:Math.round(v*(100-descP(p)))/100;
 const wa=t=>`https://wa.me/${LOJA.whatsapp}?text=${encodeURIComponent(t)}`;
-const foto=p=>`img/${p.img.includes(".")?p.img:p.img+".webp"}`;
+const foto=p=>`${PASTA}/${p.img.includes(".")?p.img:p.img+".webp"}`;
 const CATS={todos:"Todos",colchao:"Colchões",base:"Bases",cabeceira:"Cabeceiras",travesseiro:"Travesseiros",acessorio:"Acessórios"};
 const comPreco=p=>p.tamanhos.filter(t=>t[1]!=null);
 const menor=p=>{const c=comPreco(p),d=c.filter(t=>!esgT(t)),l=d.length?d:c;return l.length?l.reduce((a,b)=>a[1]<b[1]?a:b):null};
 const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const fotos=p=>[foto(p),...((typeof MINIS!=="undefined"&&MINIS[p.img])||[]).map(n=>"img/mini/"+n)];
+const fotos=p=>[foto(p),...((typeof MINIS!=="undefined"&&MINIS[p.img])||[]).map(n=>`${PASTA}/mini/`+encodeURIComponent(n))];
 const thumbs=(p,cls,alvo)=>`<div class="thumbs ${cls}">${fotos(p).map((f,j)=>`<button type="button" class="${j==0?"on":""}" data-f="${f}" aria-label="Foto ${j+1} de ${p.nome}"><img src="${f}" alt="" loading="lazy"></button>`).join("")}</div>`;
 function trocar(btn,seletor){const box=btn.closest(seletor);const img=box.querySelector(".ph img, .bigph img");img.src=btn.dataset.f;img.classList.toggle("zoomed",btn.parentElement.firstElementChild!==btn);btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b==btn));}
 const off=p=>descP(p)?`<span class="off">-${descP(p)}%</span>`:"";
@@ -446,6 +452,7 @@ const totalCartao=(t,n,b)=>{const x=TAXAS[b][n-1]/100;return Math.round((MODO_TA
 const resumoUltimaParcela=t=>`Em até ${PARC}x no cartão: Visa/Mastercard ${R(totalCartao(t,PARC,"vm")/PARC)} por parcela · Amex/Elo ${R(totalCartao(t,PARC,"ae")/PARC)} por parcela. O valor exato depende da bandeira e do número de parcelas escolhido.`;
 $("parc").textContent=PARC;
 $("parcN").textContent=PARC+"x";
+$("minE").textContent=MINTXT;
 const PIXD=(typeof DESCONTO_PIX!=="undefined"&&DESCONTO_PIX>0)?DESCONTO_PIX:0;   // 0 = sem desconto no Pix
 const pixv=v=>Math.round(v*(100-PIXD))/100;
 /* Estoque: 0 = esgotado | null = não informado (sem limite) */
@@ -492,14 +499,14 @@ const slide=i=>{const p=PRODUTOS[i],t=menor(p);return `<div class="slide" data-i
 <div class="ph"><img src="${foto(p)}" alt="${p.nome}"></div><h3>${p.nome}</h3>
 ${descP(p)?`<div class="de">${R(t[1])}</div>`:""}<div class="por">${R(novo(t[1],p))}</div><small>${comPreco(p).length>1?"a partir de · ":""}${t[0]}</small></div>`};
 $("dots").innerHTML=grupos.map(()=>"<i></i>").join("");
-function banner(){$("stage").innerHTML=grupos[g].map(slide).join("");[...$("dots").children].forEach((d,k)=>d.classList.toggle("on",k==g));}
+function banner(){if(!grupos.length)return;$("stage").innerHTML=grupos[g].map(slide).join("");[...$("dots").children].forEach((d,k)=>d.classList.toggle("on",k==g));}
 banner();
-let _pz;const ir=d=>{g=(g+d+grupos.length)%grupos.length;banner();pausado=true;clearTimeout(_pz);_pz=setTimeout(()=>pausado=false,6000)};
+let _pz;const ir=d=>{if(!grupos.length)return;g=(g+d+grupos.length)%grupos.length;banner();pausado=true;clearTimeout(_pz);_pz=setTimeout(()=>pausado=false,6000)};
 $("ant").onclick=()=>ir(-1);$("prox").onclick=()=>ir(1);
 if(grupos.length<2){$("ant").style.display="none";$("prox").style.display="none"}
 $("stage").onmouseenter=()=>pausado=true;$("stage").onmouseleave=()=>pausado=false;
 $("stage").ontouchstart=()=>pausado=true;$("stage").ontouchend=()=>setTimeout(()=>pausado=false,2500);
-setInterval(()=>{if(pausado||$("ov").classList.contains("on"))return;g=(g+1)%grupos.length;banner();},BANNER_SEGUNDOS*1000);
+setInterval(()=>{if(pausado||!grupos.length||$("ov").classList.contains("on"))return;g=(g+1)%grupos.length;banner();},BANNER_SEGUNDOS*1000);
 $("stage").onclick=e=>{const s=e.target.closest(".slide");if(s)abrir(+s.dataset.i);};
 
 /* ---------- Catálogo ---------- */
@@ -532,7 +539,7 @@ function abrir(i,k=0){const p=PRODUTOS[i],t=p.tamanhos[k],pr=t[1]!=null?novo(t[1
     <div class="acts">${esgT(t)?`<a class="btn" target="_blank" rel="noopener" href="${wa(`Olá! O ${p.nome} (${t[0]}) está esgotado no site. Podem me avisar quando chegar? Ref. ${t[2]}`)}">🔔 Avise-me quando chegar</a>`:`${pr!=null?`<button class="btn buy" onclick="add(${i},${k})">🛍 Adicionar ao carrinho</button>`:""}
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Olá! Quero o ${p.nome} (${t[0]})${pr!=null?" por "+R(pr):""}. Ref. ${t[2]}`)}">${pr!=null?"Comprar no WhatsApp":"Consultar preço no WhatsApp"}</a>`}</div>
     ${askBtn(`Olá! Tenho uma dúvida sobre o ${p.nome} (${t[0]}). Ref. ${t[2]}`,"❓ Tirar dúvida sobre este produto")}
-    <div class="ent" style="margin-top:12px">🚚 Entrega grátis em Fortaleza em compras acima de R$ 500</div></div>
+    <div class="ent" style="margin-top:12px">🚚 Entrega grátis em Fortaleza em compras acima de ${MINTXT}</div></div>
   <div class="specs"><div><small>Medida</small><b>${t[0]}</b></div><div><small>Referência</small><b>${t[2]}</b></div><div><small>Disponibilidade</small><b>${disp}</b></div></div></div></div>
   <div class="sob"><div><h3>Sobre o produto</h3><p>${p.desc}</p></div>
   <div><h3>Diferenciais</h3><div class="difs">${(p.dif||[]).map(d=>`<div><i>✓</i>${d}</div>`).join("")}</div></div></div>
@@ -552,7 +559,6 @@ const ATRASO_PAGAMENTO=3500;     // em milissegundos
 let pagOk=false,_tp;
 function agendaPag(){pagOk=false;clearTimeout(_tp);_tp=setTimeout(()=>{pagOk=true;if(etapa==0&&$("dr").classList.contains("on"))desenhar(true)},ATRASO_PAGAMENTO);}
 function mostraPag(){pagOk=true;clearTimeout(_tp);desenhar(true);}
-const MIN_ENTREGA=1000;          // entrega só a partir deste valor
 /* Faixas de CEP atendidas (5 primeiros dígitos) */
 const FAIXAS_CEP=[[60010,60060],[60110,60191],[60310,60360],[60410,60455],[60510,60546],[60710,60766],[60810,60878]];
 const cepOk=c=>{const n=+c.slice(0,5);return c.length==8&&FAIXAS_CEP.some(([a,b])=>n>=a&&n<=b)};
@@ -597,7 +603,7 @@ async function buscaCep(s){const v=soNum(F["cep"+s]),st=$("cepst"+s);st.textCont
       if(d.logradouro)$("f_num"+s).focus()}
   }catch(e){st.textContent="Não consegui buscar o CEP agora. Digite o endereço manualmente."}
   atualizaEntrega();}
-/* Regras de entrega: Fortaleza, CEP nas faixas atendidas e pedido a partir de R$ 1.000 */
+/* Regras de entrega: Fortaleza, CEP nas faixas atendidas e pedido a partir do valor mínimo (MIN_ENTREGA) */
 function statusEntrega(total){
   const s=F.mesmo=="sim"?"":"2",cep=soNum(F["cep"+s]),m=[];
   if(total<MIN_ENTREGA)m.push(`a entrega é somente para pedidos a partir de ${R(MIN_ENTREGA)} (seu pedido está em ${R(total)})`);
@@ -826,11 +832,15 @@ desenhar();
     clearInterval(iv);el.hidden=true;document.body.classList.remove("comrel");
     if(!encerra)return;
     const b=document.querySelector(".black");
-  if(b){
-    b.querySelector(".stagewrap")?.style.setProperty("display","none");
-    b.querySelector(".dots")?.style.setProperty("display","none");
-  }
-    /*const b=document.querySelector(".black");if(b)b.style.display="none";*/
+    if(b){
+      b.querySelector(".stagewrap")?.style.setProperty("display","none");
+      b.querySelector(".dots")?.style.setProperty("display","none");
+      /* troca os textos da Black Friday, que não valem mais */
+      const h1=b.querySelector("h1"),pp=b.querySelector(".intro p"),tg=b.querySelector(".tag");
+      if(h1)h1.innerHTML='Seu sono merece<br><em>mais conforto</em>';
+      if(pp)pp.textContent="Colchões, bases e travesseiros em Fortaleza. Role a página para ver o catálogo e clique em um produto para ver os detalhes.";
+      if(tg&&!b.classList.contains("tema"))tg.textContent="CKR COLCHÕES";
+    }
     const t=document.querySelector(".bftxt");if(t)t.textContent="Carrinho";
     mostrar();desenhar();
     if(aoVivo)aviso("A promoção de Black Friday terminou. Os preços voltaram ao normal.");
@@ -862,7 +872,7 @@ desenhar();
   try{dispensado=localStorage.getItem("instNao")==="1"}catch(e){}
 
   const bar=document.createElement("div");bar.className="inst";bar.setAttribute("role","dialog");bar.setAttribute("aria-label","Instalar o aplicativo CKR Colchões");
-  bar.innerHTML=`<button type="button" class="ix" aria-label="Fechar">×</button><img src="img/logo-ckr-3d.webp" alt="">
+  bar.innerHTML=`<button type="button" class="ix" aria-label="Fechar">×</button><img src="${PASTA}/logo-ckr-3d.webp" alt="">
     <div><b>Instale o app da CKR Colchões</b><small>${ios?dicaIos:"Acesse a loja direto da tela do celular, sem baixar nada na loja de aplicativos."}</small></div>
     ${ios?"":'<button type="button" class="btn" id="instGo">Instalar</button>'}`;
   document.body.append(bar);
