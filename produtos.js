@@ -7,10 +7,16 @@ const LOJA = {
   endereco: "Av. Gomes de Matos, 148 – Montese, Fortaleza – CE"
 };
 
+// Valor mínimo (em R$) para a entrega em Fortaleza. Vale para os textos do site e para o carrinho.
+// Abaixo disso, o pedido vira retirada na loja.
+const ENTREGA_MIN = 1000;
+
 // Desconto da Black Friday em %. Coloque 0 para desligar a promoção.
 // Os preços abaixo são os da tabela de estoque; o desconto é aplicado sobre eles.
 // Para um produto ter desconto diferente, coloque  desconto: NUMERO  nele
 // (desconto: 0 = sem desconto). Sem esse campo, vale o desconto geral abaixo.
+// Todos os descontos (geral, por produto e promo) acabam sozinhos quando a promoção termina (PROMO_FIM),
+// a não ser que o produto tenha o seu próprio prazo (ate).
 const DESCONTO = 30;
 
 // ------------------------------------------------------------
@@ -20,7 +26,7 @@ const DESCONTO = 30;
 const PROMO_FIM = "2026-11-28T13:00:00-03:00";   // quando a Black Friday acaba. "" = sem prazo
 const PROMO_RELOGIO = true;                       // true mostra o relógio no topo; false esconde
 const PROMO_TITULO = "BLACK FRIDAY CKR termina em";
-const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, o desconto geral desliga sozinho
+const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, os descontos desligam sozinhos
 
 // Para dar prazo a UM produto, coloque nele:  ate: "2026-12-05T18:00:00-03:00"
 // Depois dessa data ele volta ao preço normal sozinho.
@@ -54,6 +60,7 @@ const OFERTA = {
 //  fundo: foto de fundo do banner | imagem: foto/gif animado ao lado do texto
 //  tag: troca o selo amarelo do banner ("" = mantém) | luzesTopo: fio de luzes piscando | neve: neve caindo
 //  Para testar fora da data: abra o site com ?tema=natal no final do endereço.
+//  (as imagens do tema ficam na pasta "imagem" do GitHub)
 // ------------------------------------------------------------
 const TEMAS = [
   { nome: "natal",
@@ -68,10 +75,12 @@ const TEMAS = [
 ];
 
 // cat: "colchao" | "base" | "cabeceira" | "travesseiro" | "acessorio"
+// img: nome do arquivo (sem .webp) dentro da pasta "imagem" do GitHub
 // tamanhos: [rótulo, preço da tabela, referência, estoque]
 //   preço = null  -> aparece "Consulte o preço" (coloque o número depois)
 //   estoque = null -> não mostra quantidade
-// promo: preço promocional fixo (só em produto com 1 tamanho); o % do selo é calculado sozinho
+// promo: preço promocional fixo (só em produto com 1 tamanho); o % do selo é calculado sozinho.
+//        Vale só enquanto a promoção estiver no ar. Apague o campo para usar o desconto normal.
 // dif: lista de diferenciais mostrados na tela do produto
 // ate: (opcional) data/hora em que o desconto DESTE produto acaba
 const PRODUTOS = [
@@ -108,7 +117,7 @@ const PRODUTOS = [
     dif: ["Molas ensacadas individualmente", "Menos transferência de movimento", "Revestimento em malha"],
     tamanhos: [
     ["Solteiro 88×188", 1156.74, "2026082516021805", 0],
-    ["Solteirao 108×198", null, "2026101214262931", null], 
+    ["Solteirão 108×198", null, "2026101214262931", null],
     ["Casal 138×188", 1615.61, "2026082516021806", 3],
     ["Casal 158×198", null, "2026151512253625", null]] },
   { nome: "Fit Spring", cat: "colchao", img: "fit-spring",
@@ -122,12 +131,12 @@ const PRODUTOS = [
   { nome: "Physical Nanolastic Ortopillow", cat: "colchao", img: "physical-nano",
     desc: "Espuma Nanolastic com Ortopillow, que funciona como um travesseiro sobre o colchão. Alivia pontos de pressão.",
     dif: ["Camada Ortopillow", "Espuma certificada 100% poliuretano", "Sistema No Turn"],
-    tamanhos: [["Solteiro 88×188", 1021.26, "2026082016444301", 0], ["Solteirão 108×198", 1269.56, "2026100117195903", 0], 
+    tamanhos: [["Solteiro 88×188", 1021.26, "2026082016444301", 0], ["Solteirão 108×198", 1269.56, "2026100117195903", 0],
     ["Casal 138×188", 1532.40, "2026100117195900", 1]] },
   { nome: "Physical Ultra Resistente", cat: "colchao", img: "physical-ultra",
     desc: "Tecido em poliéster e fibra de alta resistência com espuma firme. Tratamento contra ácaros e fungos.",
     dif: ["Tecido em poliéster com matelassê", "Espuma firme certificada", "Tratamento antiácaro"],
-    tamanhos: [["Solteiro 78×188", null, "2026082516021855", null],["Solteiro 88×188", 799.30, "2026082516021800", 6], 
+    tamanhos: [["Solteiro 78×188", null, "2026082516021855", null],["Solteiro 88×188", 799.30, "2026082516021800", 6],
     ["Casal 138×188", 1247.43, "2026053008483404", 4]] },
   { nome: "Physical Resistente Liso", cat: "colchao", img: "physical-liso",
     desc: "Tecido em poliéster e espuma firme certificada. Ótimo para o dia a dia.",
@@ -153,15 +162,15 @@ const PRODUTOS = [
     desc: "Forração em tecido sintético com acabamento sofisticado. Dá firmeza na sustentação sem perder o conforto. Foto da versão preta vazada.",
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×25 (preta vazada)", 564.57, "2026100117195901", 1], ["Solteirão 108×198×23 (cinza)", 577.30, "2026100117195904", 0]] },
-  { nome: "Box Box Standard", cat: "base", img: "base-sommier-1",
+  { nome: "Box Standard", cat: "base", img: "base-sommier-1",
     desc: "Base para o seu colchão, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
-    tamanhos: [["Casal 158×198×30 (preto)", 938.45, "2026082516021699", 1], ["Solteiro 88×188×30", null, "2026082516021599", 0], 
-    ["Casal 138×188×23", null, "202608251602199", 0]] },  
+    tamanhos: [["Casal 158×198×30 (preto)", 938.45, "2026082516021699", 1], ["Solteiro 88×188×30", null, "2026082516021599", 0],
+    ["Casal 138×188×23", null, "202608251602199", 0]] },
   { nome: "Box Sommier Pop", cat: "base", img: "base-sommier",
     desc: "Base sommier para o seu colchão, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
-    tamanhos: [["Solteiro 88×188×23", 382.04, "2026082516021807", 7], ["Solteirao 108×198×23", null, "2026082516021856", null],
+    tamanhos: [["Solteiro 88×188×23", 382.04, "2026082516021807", 7], ["Solteirão 108×198×23", null, "2026082516021856", null],
     ["Casal 138×188×23", 528.28, "2026082516021808", 6]] },
   { nome: "Cabeceira Piave Veludo Bege", cat: "cabeceira", img: "cabeceira-piave-bege",
     desc: "Revestida em veludo 100% poliéster, dá um toque moderno e agradável ao ambiente. Foto ilustrativa com a cor adaptada ao bege.",
