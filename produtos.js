@@ -48,6 +48,25 @@ const OFERTA = {
   miniVezes: 4                 // quantas vezes o mini aparece; depois some de vez
 };
 
+// ------------------------------------------------------------
+//  TEMA DECORATIVO DA ÉPOCA (Natal, Páscoa...)  - enfeita o banner do topo do site
+//  Liga sozinho em "de" e desliga sozinho em "ate". Para desligar já: apague o bloco ou coloque ate no passado.
+//  fundo: foto de fundo do banner | imagem: foto/gif animado ao lado do texto
+//  tag: troca o selo amarelo do banner ("" = mantém) | luzesTopo: fio de luzes piscando | neve: neve caindo
+//  Para testar fora da data: abra o site com ?tema=natal no final do endereço.
+// ------------------------------------------------------------
+const TEMAS = [
+  { nome: "natal",
+    de:  "2026-11-29T00:00:00-03:00",
+    ate: "2026-12-26T23:59:00-03:00",
+    fundo:  "img/tema/natal-fundo.webp",
+    imagem: "img/tema/natal-casal.webp",
+    alt: "Papai Noel e Mamãe Noel no colchão CKR",
+    tag: "NATAL CKR",
+    luzesTopo: true,
+    neve: true }
+];
+
 // cat: "colchao" | "base" | "cabeceira" | "travesseiro" | "acessorio"
 // tamanhos: [rótulo, preço da tabela, referência, estoque]
 //   preço = null  -> aparece "Consulte o preço" (coloque o número depois)
@@ -59,7 +78,7 @@ const PRODUTOS = [
   { nome: "Soft D-20", cat: "colchao", img: "soft-d20", promo: 249.99,
     desc: "Colchão de espuma D20, leve e econômico para o dia a dia.",
     dif: ["Espuma D20", "Opção econômica"],
-    tamanhos: [["Solteiro 88×188", 399.00, "REF-SOFT-D20", 3]] },
+    tamanhos: [["Solteiro 88×188", 399.00, "REF-SOFT-D20", 4]] },
   { nome: "Freedom", cat: "colchao", img: "freedom",
   desc: "Molas superpocket ensacadas, pillow top em espuma viscoelástica e sistema No Turn: a combinação de qualidade, beleza e conforto.",
   dif: ["Molas superpocket ensacadas individualmente", "Pillow top em espuma viscoelástica", "Camada de sustentação em espuma D33", "Sistema No Turn: não precisa virar", "Tecido de malha super soft"],
@@ -88,7 +107,7 @@ const PRODUTOS = [
     desc: "Molas ensacadas individualmente: sustentação para o corpo e menos transferência de movimento.",
     dif: ["Molas ensacadas individualmente", "Menos transferência de movimento", "Revestimento em malha"],
     tamanhos: [
-    ["Solteiro 88×188", 1156.74, "2026082516021805", 0],
+    ["Solteiro 88×188", 1156.74, "2026082516021805", 2],
     ["Solteirao 108×198", null, "2026101214262931", null], 
     ["Casal 138×188", 1615.61, "2026082516021806", 3],
     ["Casal 158×198", null, "2026151512253625", null]] },
@@ -104,7 +123,7 @@ const PRODUTOS = [
     desc: "Espuma Nanolastic com Ortopillow, que funciona como um travesseiro sobre o colchão. Alivia pontos de pressão.",
     dif: ["Camada Ortopillow", "Espuma certificada 100% poliuretano", "Sistema No Turn"],
     tamanhos: [["Solteiro 88×188", 1021.26, "2026082016444301", 0], ["Solteirão 108×198", 1269.56, "2026100117195903", 0], 
-    ["Casal 138×188", 1532.40, "2026100117195900", 1]] },
+    ["Casal 138×188", 1532.40, "2026100117195900", 2]] },
   { nome: "Physical Ultra Resistente", cat: "colchao", img: "physical-ultra",
     desc: "Tecido em poliéster e fibra de alta resistência com espuma firme. Tratamento contra ácaros e fungos.",
     dif: ["Tecido em poliéster com matelassê", "Espuma firme certificada", "Tratamento antiácaro"],
@@ -129,7 +148,7 @@ const PRODUTOS = [
   { nome: "Base Sommier Baú", cat: "base", img: "base-bau",
     desc: "Baú com estrutura em madeira de reflorestamento tratada. Muito espaço para guardar roupa de cama e o que mais precisar.",
     dif: ["Madeira de reflorestamento tratada", "Sistema de amortecedores pneumáticos", "Muito espaço de armazenamento"],
-    tamanhos: [["Casal 138×188×39", 1550.00, "BAU-138", 1], ["Solteiro 88×188×25 (preta)", 1199.19, "2026100117155902", 0]] },
+    tamanhos: [["Casal 138×188×39", 1550.00, "BAU-138", 1], ["Solteiro 88×188×25 (preta)", 1199.19, "2026100117155902", 1]] },
   { nome: "Base Sommier Corino Vazada", cat: "base", img: "base-corino-vazada",
     desc: "Forração em tecido sintético com acabamento sofisticado. Dá firmeza na sustentação sem perder o conforto. Foto da versão preta vazada.",
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
