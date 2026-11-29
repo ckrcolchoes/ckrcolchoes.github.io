@@ -82,8 +82,9 @@ footer p+p{margin-top:4px;color:#7f8aa8}
 /* BANNER BLACK */
 .black{background:radial-gradient(circle at 20% 0,#24357a 0,var(--navy) 55%,#05070f);color:#fff;padding:48px 0 30px;overflow:hidden}
 .black .intro{max-width:1100px;margin:0 auto 10px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:32px}
-.fachada{width:min(420px,42%);border-radius:18px;border:3px solid #fff3;box-shadow:0 18px 44px #000a;flex-shrink:0;transform:rotate(1.5deg)}
-@media(max-width:800px){.black .intro{flex-direction:column;align-items:flex-start}.fachada{width:100%;transform:none}}
+.videos{width:min(250px,40%);aspect-ratio:9/16;border-radius:18px;border:3px solid #fff3;box-shadow:0 18px 44px #000a;flex-shrink:0;overflow:hidden;background:#000;transform:rotate(1.5deg)}
+.videos iframe{width:100%;height:100%;border:0;display:block}
+@media(max-width:800px){.black .intro{flex-direction:column;align-items:flex-start}.videos{width:min(260px,70%);align-self:center;transform:none}}
 .tag{display:inline-block;background:var(--gold);color:#1a1200;font-weight:800;padding:6px 14px;border-radius:99px;letter-spacing:.08em;font-size:13px}
 .black h1{font-family:Georgia,serif;font-size:clamp(38px,7vw,78px);line-height:1.02;margin:14px 0 10px}
 .black h1 em{color:var(--gold)}
@@ -353,7 +354,7 @@ body.comrel section{scroll-margin-top:170px}
       <h1>Até <em id="pct">30%</em> OFF<br>em produtos selecionados</h1>
       <p>Colchões, bases e travesseiros com preço de Black Friday. Passe o mouse para parar e clique para ver o produto.</p>
     </div>
-    <img class="fachada" src="img/fachada.webp" alt="Fachada da loja CKR Colchões em Fortaleza">
+    <div class="videos" aria-label="Vídeos da CKR Colchões"><div id="ytplayer"></div></div>
   </div>
   <div class="stagewrap"><button type="button" class="arr l" id="ant" aria-label="Produtos anteriores">‹</button><div class="stage" id="stage"></div><button type="button" class="arr r" id="prox" aria-label="Próximos produtos">›</button></div>
   <div class="dots" id="dots"></div>
@@ -891,6 +892,26 @@ desenhar();
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;mostraBotao()});   // Android / Chrome / Edge
   window.addEventListener("appinstalled",esconde);
   if(ios)mostraBotao();                                  // iPhone/iPad não têm o evento: mostramos o passo a passo
+})();
+</script>
+<script>
+/* Vídeos da CKR (YouTube Shorts) alternando: quando um termina, começa o outro */
+(function(){
+  var VIDEOS=["8nigUHWeMJ0","pPJidqRzoT8"], i=0, player;
+  window.onYouTubeIframeAPIReady=function(){
+    player=new YT.Player("ytplayer",{
+      width:"100%",height:"100%",videoId:VIDEOS[0],
+      playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,modestbranding:1,controls:1},
+      events:{
+        onReady:function(e){e.target.mute();e.target.playVideo();},
+        onStateChange:function(e){if(e.data===YT.PlayerState.ENDED)proximo();},
+        onError:proximo
+      }
+    });
+  };
+  function proximo(){i=(i+1)%VIDEOS.length;player.loadVideoById(VIDEOS[i]);}
+  var t=document.createElement("script");t.src="https://www.youtube.com/iframe_api";t.async=true;
+  document.head.appendChild(t);
 })();
 </script>
 </body>
