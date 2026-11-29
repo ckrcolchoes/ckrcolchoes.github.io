@@ -825,7 +825,12 @@ desenhar();
   function acabou(aoVivo){
     clearInterval(iv);el.hidden=true;document.body.classList.remove("comrel");
     if(!encerra)return;
-    const b=document.querySelector(".black");if(b)b.style.display="none";
+    const b=document.querySelector(".black");
+  if(b){
+    b.querySelector(".stagewrap")?.style.setProperty("display","none");
+    b.querySelector(".dots")?.style.setProperty("display","none");
+  }
+    /*const b=document.querySelector(".black");if(b)b.style.display="none";*/
     const t=document.querySelector(".bftxt");if(t)t.textContent="Carrinho";
     mostrar();desenhar();
     if(aoVivo)aviso("A promoção de Black Friday terminou. Os preços voltaram ao normal.");
