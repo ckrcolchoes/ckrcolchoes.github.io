@@ -171,7 +171,7 @@ const PRODUTOS = [
     desc: "Base sommier para o seu colchão, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×23", 382.04, "2026082516021807", 8], ["Solteirão Corino Cinza 108×198×23", 577.30, "1051612143", 1],
-    ["Casal 138×188×23", 528.28, "2026082516021808", 10],["Casal 138×188×30", 590.05, "1050315944", 1],["Casal 158×198×30", 868.10, "CON-011", 1]] },
+    ["Casal 138×188×23", 528.28, "2026082516021808", 10], ["Casal 138×188×30", 590.05, "1050315944", 1], ["Casal 158×198×30", 868.10, "CON-011", 1]] },
   { nome: "Cabeceira Piave Veludo Bege", cat: "cabeceira", img: "cabeceira-piave-bege",
     desc: "Revestida em veludo 100% poliéster, dá um toque moderno e agradável ao ambiente. Foto ilustrativa com a cor adaptada ao bege.",
     dif: ["Veludo 100% poliéster", "Placa de espuma certificada", "Estrutura de madeira de reflorestamento"],
