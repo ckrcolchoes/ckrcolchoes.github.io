@@ -4,7 +4,11 @@ const MINIS = {
  "soft-d20": [
   "soft-d20-1.webp",
   "soft-d20-2.webp"
- ], 
+ ],
+ "ELEGANT": [
+  "Elegant-Super-Pocket 1.webp",
+  "Elegant-Super-Pocket 2.webp"
+ ],
  "versalhes": [
   "zeflex-versalhes-1.webp",
   "zeflex-versalhes-2.webp"
