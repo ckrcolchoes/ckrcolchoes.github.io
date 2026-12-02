@@ -53,6 +53,11 @@ const MINIS = {
   "base-sommier-1-mini-1.webp",
   "base-sommier-1-mini-2.webp"
  ],
+ "Conjugada com Auxiliar": [
+  "Conjugada-com-Auxiliar 1.webp",
+  "Conjugada-com-Auxiliar 2.webp",
+  "Conjugada-com-Auxiliar 3.webp"
+ ],
  "cabeceira-piave-bege": [
   "cabeceira-piave-bege-1.webp",
   "cabeceira-piave-bege-z2.webp"
