@@ -167,7 +167,7 @@ const PRODUTOS = [
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×25 (preta vazada)", 564.57, "2026100117195901", 1], ["Solteirão 108×198×23 (cinza)", 577.30, "2026100117195904", 0]] },
   { nome: "Conjungada com Auxiliar", cat: "base", img: "Conjugada com Auxiliar",
-    desc: "Base com colchão, com estrutura de madeira tratada. Foto ilustrativa.",
+    desc: "Base com colchão mais Auxiliar, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×37", 1422.89, "1050393441", 1]] },
   { nome: "Box Standard", cat: "base", img: "base-sommier-1",
