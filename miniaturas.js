@@ -55,7 +55,6 @@ const MINIS = {
  ],
  "Conjugada com Auxiliar": [
   "Conjugada-com-Auxiliar 1.webp",
-  "Conjugada-com-Auxiliar 2.webp",
   "Conjugada-com-Auxiliar 3.webp"
  ],
  "cabeceira-piave-bege": [
