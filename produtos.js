@@ -17,7 +17,7 @@ const ENTREGA_MIN = 500;
 // (desconto: 0 = sem desconto). Sem esse campo, vale o desconto geral abaixo.
 // Todos os descontos (geral, por produto e promo) acabam sozinhos quando a promoção termina (PROMO_FIM),
 // a não ser que o produto tenha o seu próprio prazo (ate).
-const DESCONTO = 15;
+const DESCONTO = 25;
 
 // ------------------------------------------------------------
 //  TEMPO DA PROMOÇÃO (só você edita aqui; o cliente não vê este arquivo na tela)
