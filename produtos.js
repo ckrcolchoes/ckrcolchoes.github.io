@@ -43,7 +43,7 @@ const OFERTA = {
   ativa: true,                 // false desliga o popup e o mini
   produto: "Soft D-20",
   tamanho: 0,                  // 0 = primeiro tamanho da lista
-  titulo: "Oferta da Semana",
+  titulo: "Oferta de NATAL",
   condicao: "",                // texto extra opcional (ex.: "Válido até domingo")
   ate: "",                     // fim da oferta em destaque. Ex.: "2026-11-27T23:59:00-03:00". "" = sem prazo
   rodape: "Enquanto durar o estoque · Entrega grátis em Fortaleza",
