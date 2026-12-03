@@ -44,9 +44,9 @@ const OFERTA = {
   produto: "Soft D-20",
   tamanho: 0,                  // 0 = primeiro tamanho da lista
   titulo: "Oferta de NATAL",
-  condicao: "",                // texto extra opcional (ex.: "Válido até domingo")
-  ate: "",                     // fim da oferta em destaque. Ex.: "2026-11-27T23:59:00-03:00". "" = sem prazo
-  rodape: "Enquanto durar o estoque · Entrega grátis em Fortaleza",
+  condicao: "Válido até 24/12",                // texto extra opcional (ex.: "Válido até domingo")
+  ate: "2026-12-24T18:00:00-03:00",                     // fim da oferta em destaque. Ex.: "2026-11-27T23:59:00-03:00". "" = sem prazo
+  rodape: "Enquanto durar o estoque · Entrega grátis em Fortaleza acima de R$ 500",
   umaVezPorSessao: true,       // false = o popup grande abre em toda visita/recarga
   miniInicio: 8,               // depois de fechar o popup, o mini aparece após X s
   miniDuracao: 12,             // o mini fica X s na tela
