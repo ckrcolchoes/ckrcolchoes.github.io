@@ -1,0 +1,156 @@
+-- CKR Colchões: cadastro de clientes, pedidos e acompanhamento por etapas
+-- Execute no SQL Editor do projeto Supabase CKR-WEB.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.ckr_clientes (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  nome text not null default '',
+  cpf text,
+  email text not null default '',
+  telefone text,
+  endereco text,
+  atualizado_em timestamptz not null default now()
+);
+
+create table if not exists public.ckr_pedidos_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.pedidos (
+  id uuid primary key default gen_random_uuid(),
+  numero text not null unique,
+  cliente_id uuid not null references auth.users(id) on delete restrict,
+  nome_cliente text not null,
+  cpf_cliente text,
+  email_cliente text not null,
+  telefone_cliente text,
+  endereco_cliente text,
+  endereco_entrega_texto text,
+  tipo_entrega text not null default 'retirada' check (tipo_entrega in ('entrega','retirada')),
+  total numeric(12,2) not null check (total >= 0),
+  pagamento_escolhido text,
+  pagamento_status text not null default 'aguardando',
+  status text not null default 'aguardando_pagamento' check (status in (
+    'aguardando_pagamento','pagamento_aprovado','pedido_faturado',
+    'pedido_enviado','saiu_para_entrega','pedido_entregue'
+  )),
+  mensagem_whatsapp text,
+  created_at timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create table if not exists public.pedido_itens (
+  id uuid primary key default gen_random_uuid(),
+  pedido_id uuid not null references public.pedidos(id) on delete cascade,
+  produto_nome text not null,
+  tamanho text,
+  referencia text,
+  quantidade integer not null check (quantidade > 0),
+  valor_unitario numeric(12,2) not null check (valor_unitario >= 0),
+  subtotal numeric(12,2) not null check (subtotal >= 0)
+);
+
+create table if not exists public.pedido_status_historico (
+  id uuid primary key default gen_random_uuid(),
+  pedido_id uuid not null references public.pedidos(id) on delete cascade,
+  status text not null check (status in (
+    'aguardando_pagamento','pagamento_aprovado','pedido_faturado',
+    'pedido_enviado','saiu_para_entrega','pedido_entregue'
+  )),
+  descricao text,
+  criado_em timestamptz not null default now()
+);
+
+create index if not exists pedidos_cliente_data_idx on public.pedidos(cliente_id, created_at desc);
+create index if not exists pedido_itens_pedido_idx on public.pedido_itens(pedido_id);
+create index if not exists pedido_historico_pedido_idx on public.pedido_status_historico(pedido_id, criado_em);
+
+create or replace function public.ckr_pedidos_e_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.ckr_pedidos_admins a
+    where a.user_id = auth.uid() and a.ativo = true
+  );
+$$;
+
+revoke all on function public.ckr_pedidos_e_admin() from public;
+grant execute on function public.ckr_pedidos_e_admin() to authenticated;
+
+alter table public.ckr_clientes enable row level security;
+alter table public.ckr_pedidos_admins enable row level security;
+alter table public.pedidos enable row level security;
+alter table public.pedido_itens enable row level security;
+alter table public.pedido_status_historico enable row level security;
+
+-- Clientes só acessam o próprio cadastro. Administradores podem consultar todos.
+drop policy if exists "cliente ve seu cadastro" on public.ckr_clientes;
+create policy "cliente ve seu cadastro" on public.ckr_clientes
+for select to authenticated using (user_id = auth.uid() or public.ckr_pedidos_e_admin());
+drop policy if exists "cliente cria seu cadastro" on public.ckr_clientes;
+create policy "cliente cria seu cadastro" on public.ckr_clientes
+for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "cliente atualiza seu cadastro" on public.ckr_clientes;
+create policy "cliente atualiza seu cadastro" on public.ckr_clientes
+for update to authenticated using (user_id = auth.uid() or public.ckr_pedidos_e_admin())
+with check (user_id = auth.uid() or public.ckr_pedidos_e_admin());
+
+-- Cada usuário só consegue consultar a própria autorização administrativa.
+drop policy if exists "usuario consulta sua autorizacao admin" on public.ckr_pedidos_admins;
+create policy "usuario consulta sua autorizacao admin" on public.ckr_pedidos_admins
+for select to authenticated using (user_id = auth.uid());
+
+-- Pedidos: cliente cria e consulta apenas os próprios; administrador consulta e atualiza todos.
+drop policy if exists "cliente consulta seus pedidos ou admin" on public.pedidos;
+create policy "cliente consulta seus pedidos ou admin" on public.pedidos
+for select to authenticated using (cliente_id = auth.uid() or public.ckr_pedidos_e_admin());
+drop policy if exists "cliente cria pedido proprio" on public.pedidos;
+create policy "cliente cria pedido proprio" on public.pedidos
+for insert to authenticated with check (cliente_id = auth.uid() and status = 'aguardando_pagamento' and pagamento_status = 'aguardando');
+drop policy if exists "admin atualiza pedidos" on public.pedidos;
+create policy "admin atualiza pedidos" on public.pedidos
+for update to authenticated using (public.ckr_pedidos_e_admin())
+with check (public.ckr_pedidos_e_admin());
+
+-- Itens do pedido seguem a permissão do pedido principal.
+drop policy if exists "cliente consulta itens do proprio pedido" on public.pedido_itens;
+create policy "cliente consulta itens do proprio pedido" on public.pedido_itens
+for select to authenticated using (
+  exists (select 1 from public.pedidos p where p.id = pedido_id and (p.cliente_id = auth.uid() or public.ckr_pedidos_e_admin()))
+);
+drop policy if exists "cliente grava itens do proprio pedido" on public.pedido_itens;
+create policy "cliente grava itens do proprio pedido" on public.pedido_itens
+for insert to authenticated with check (
+  exists (select 1 from public.pedidos p where p.id = pedido_id and p.cliente_id = auth.uid())
+);
+
+-- Histórico é visível ao dono do pedido; somente administradores podem inserir atualizações.
+drop policy if exists "cliente consulta historico do pedido" on public.pedido_status_historico;
+create policy "cliente consulta historico do pedido" on public.pedido_status_historico
+for select to authenticated using (
+  exists (select 1 from public.pedidos p where p.id = pedido_id and (p.cliente_id = auth.uid() or public.ckr_pedidos_e_admin()))
+);
+drop policy if exists "admin grava historico" on public.pedido_status_historico;
+create policy "admin grava historico" on public.pedido_status_historico
+for insert to authenticated with check (public.ckr_pedidos_e_admin());
+
+-- Acesso às tabelas pela API do Supabase.
+grant select, insert, update on public.ckr_clientes to authenticated;
+grant select on public.ckr_pedidos_admins to authenticated;
+grant select, insert, update on public.pedidos to authenticated;
+grant select, insert on public.pedido_itens to authenticated;
+grant select, insert on public.pedido_status_historico to authenticated;
+
+-- IMPORTANTE: após executar este SQL, cadastre o UUID do usuário administrador abaixo.
+-- No Supabase: Authentication > Users > copie o User UID da conta ADMIN e substitua o UUID.
+-- Execute separadamente, substituindo SOMENTE o UUID:
+-- insert into public.ckr_pedidos_admins (user_id, ativo)
+-- values ('COLE-AQUI-O-UUID-DO-ADMIN', true)
+-- on conflict (user_id) do update set ativo = true;
