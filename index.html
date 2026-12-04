@@ -645,7 +645,7 @@ function formHtml(){return `<div class="fform" id="fform">
   <div class="aviso" id="avEnt"></div>
   <div class="resumo" id="ftot"></div>
   <button type="button" class="btn" style="display:block;width:100%" onclick="enviar()">🔗 Pedir LINK DE PAGAMENTO pelo WhatsApp</button>
-  <small class="cepst">Seus dados não ficam salvos no site: vão somente na mensagem do WhatsApp, para gerarmos o seu link de pagamento. Você só paga depois de receber o link.</small>
+  <small class="cepst">Seus dados e o pedido ficam registrados com segurança para você acompanhar as etapas na área Minha conta. O link de pagamento continua sendo enviado pelo WhatsApp; você só paga depois de recebê-lo.</small>
   ${askBtn("Olá! Estou preenchendo meus dados para pedir o link de pagamento na CKR Colchões e tenho uma dúvida:\n"+linhasPedido(),"❓ Tirar uma dúvida antes de enviar")}
   <button type="button" class="lnk" onclick="voltar()">← Voltar ao carrinho</button></div>`}
 function enviar(){
@@ -897,6 +897,8 @@ desenhar();
   if(ios)mostraBotao();                                  // iPhone/iPad não têm o evento: mostramos o passo a passo
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ckr-pedidos.js"></script>
 <script>
 /* Vídeos da CKR (YouTube Shorts) alternando: quando um termina, começa o outro */
 (function(){
