@@ -121,7 +121,7 @@ const PRODUTOS = [
     dif: ["Molas ensacadas individualmente", "Menos transferência de movimento", "Revestimento em malha"],
     tamanhos: [
     ["Solteiro 88×188", 1156.74, "2026082516021805", 0],
-    ["Solteirão 108×198", null, "2026101214262931", null],
+    ["Solteirão 108×198", 1458.12, "2026101214262931", 1],
     ["Casal 138×188", 1615.61, "2026082516021806", 3],
     ["Casal 158×198", null, "2026151512253625", null]] },
   { nome: "Fit Spring", cat: "colchao", img: "fit-spring",
