@@ -1,0 +1,42 @@
+CKR COLCHÕES — PEDIDOS E ACOMPANHAMENTO
+
+ARQUIVOS DO PACOTE
+- index.html: página completa atualizada. O CSS continua dentro deste arquivo.
+- produtos.js: arquivo de produtos original, preservado.
+- ckr-pedidos.js: cadastro/login, gravação dos pedidos, área do cliente e painel CKR.
+- SQL_SUPABASE_PEDIDOS.sql: tabelas, índices e políticas de segurança do Supabase.
+
+MANTENHA NO MESMO DIRETÓRIO DO SITE
+- miniaturas.js (o arquivo que já existe no seu GitHub; não foi enviado nesta conversa)
+- sw.js, manifest.json e a pasta img (mantenha os seus arquivos atuais)
+
+INSTALAÇÃO
+1. Faça uma cópia de segurança da pasta atual do site.
+2. Substitua o index.html e produtos.js pelos arquivos deste pacote.
+3. Envie ckr-pedidos.js para a mesma pasta raiz onde está index.html.
+4. No Supabase CKR-WEB, abra SQL Editor, cole o conteúdo de SQL_SUPABASE_PEDIDOS.sql e execute.
+5. No Supabase, abra Authentication > Providers > Email e habilite o cadastro por e-mail/senha para que clientes possam criar contas.
+6. Abra Authentication > Users e copie o User UID da conta que será administradora da CKR.
+7. No SQL Editor, execute o comando abaixo, trocando o texto pelo UUID copiado:
+
+insert into public.ckr_pedidos_admins (user_id, ativo)
+values ('COLE-AQUI-O-UUID-DO-ADMIN', true)
+on conflict (user_id) do update set ativo = true;
+
+8. Publique os arquivos no GitHub Pages.
+9. No seu sw.js, se o cache atual estiver nomeado ckr-v6, altere o nome para ckr-v7 para forçar o navegador a buscar a nova versão. Preserve o restante das regras atuais do service worker.
+10. Abra o site, atualize sem cache (Ctrl+F5) e teste criar uma conta de cliente, fazer um pedido de teste e consultar Minha conta / Pedidos.
+
+COMO FUNCIONA
+- O cliente cria conta ou entra com e-mail e senha.
+- Ao finalizar o formulário, o pedido é gravado no Supabase e o WhatsApp abre com a mensagem pronta e o número do pedido.
+- O cliente vê seus próprios pedidos e as etapas de andamento.
+- A conta administrativa autorizada vê os pedidos e pode alterar as etapas.
+- Mercado Pago NÃO está integrado nesta versão. O pagamento continua sendo combinado pelo WhatsApp.
+
+OBSERVAÇÕES IMPORTANTES
+- A chave publishable/anon do Supabase fica no JavaScript do navegador por ser uma chave pública; o acesso aos dados é protegido pelas políticas RLS do SQL.
+- Nunca coloque a chave service_role do Supabase no site.
+- O painel administrativo só aparece para o usuário cujo UUID foi incluído em ckr_pedidos_admins.
+- O arquivo miniaturas.js não foi anexado nesta conversa. Por isso, mantenha o arquivo que já está no seu repositório, sem substituí-lo.
+- Faça primeiro o teste com um pedido de valor baixo ou simulado e confira os registros nas tabelas pedidos, pedido_itens e pedido_status_historico.
