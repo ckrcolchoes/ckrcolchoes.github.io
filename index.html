@@ -634,8 +634,8 @@ function formHtml(){return `<div class="fform" id="fform">
   <div class="aviso link">🔗 <b>Você está pedindo o LINK DE PAGAMENTO.</b><br>Preencha os dados abaixo e envie pelo WhatsApp. Nós vamos te enviar o <b>link de pagamento</b> ali mesmo, para você pagar com <b>${nomePag()}</b>.</div>
   <h4>Seus dados</h4>
   <label class="fld"><span>Nome completo</span><input id="f_nome" autocomplete="name" value="${esc(F.nome)}" oninput="F.nome=this.value"></label>
-  <label class="fld"><span>CPF</span><input id="f_cpf" inputmode="numeric" placeholder="000.000.000-00" value="${esc(F.cpf)}" oninput="mk(this,'cpf','cpf')"></label>
-  <label class="fld"><span>E-mail</span><input id="f_email" type="email" autocomplete="email" value="${esc(F.email)}" oninput="F.email=this.value"></label>
+  <label class="fld"><span>CPF (opcional)</span><input id="f_cpf" inputmode="numeric" placeholder="000.000.000-00" value="${esc(F.cpf)}" oninput="mk(this,'cpf','cpf')"></label>
+  <label class="fld"><span>E-mail para contato (opcional)</span><input id="f_email" type="email" autocomplete="email" value="${esc(F.email)}" oninput="F.email=this.value"></label>
   <label class="fld"><span>Telefone / WhatsApp</span><input id="f_tel" inputmode="tel" autocomplete="tel" placeholder="(85) 99999-9999" value="${esc(F.tel)}" oninput="mk(this,'tel','tel')"></label>
   <h4>Endereço</h4>${endH("")}
   <h4>Esse é o endereço de entrega?</h4>
@@ -651,8 +651,8 @@ function formHtml(){return `<div class="fform" id="fform">
 function enviar(){
   const err=(id,m)=>{aviso(m);const e=$(id);if(e){e.focus();e.scrollIntoView({block:"center"})}};
   if(F.nome.trim().split(/\s+/).filter(Boolean).length<2)return err("f_nome","Informe o nome completo.");
-  if(!cpfOk(F.cpf))return err("f_cpf","CPF inválido. Confira os números.");
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email.trim()))return err("f_email","Informe um e-mail válido.");
+  if(F.cpf.trim() && !cpfOk(F.cpf))return err("f_cpf","CPF inválido. Confira os números ou deixe o campo em branco.");
+  if(F.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email.trim()))return err("f_email","E-mail inválido. Corrija ou deixe o campo em branco.");
   if(soNum(F.tel).length<10)return err("f_tel","Informe o telefone com DDD.");
   const ss=F.mesmo=="nao"?["","2"]:[""];
   for(const s of ss){const q=s?" de entrega":"";
@@ -665,7 +665,7 @@ function enviar(){
   const entrega=st.ok?`🚚 ENTREGA em: ${endTxt(F.mesmo=="sim"?"":"2")}\nPrazo: até 24h após a confirmação da compra.`
     :`🏬 RETIRADA NA LOJA (não há entrega neste caso: ${st.m.join("; ")}).`;
   ultimaMsg=`🔗 PEDIDO DE LINK DE PAGAMENTO\n\nOlá! Quero fechar este pedido:\n${linhas}\nTotal: ${R(total)}\nForma de pagamento escolhida: ${resumoPag(total)}\n\n➡️ Por favor, me enviem o LINK DE PAGAMENTO por aqui.\n\n`
-   +`👤 DADOS DO CLIENTE\nNome: ${F.nome.trim()}\nCPF: ${F.cpf}\nE-mail: ${F.email.trim()}\nTelefone: ${F.tel}\nEndereço: ${endTxt("")}\n\n${entrega}`;
+   +`👤 DADOS DO CLIENTE\nNome: ${F.nome.trim()}\nCPF: ${F.cpf.trim() || "Não informado"}\nE-mail: ${F.email.trim() || "Não informado"}\nTelefone: ${F.tel}\nEndereço: ${endTxt("")}\n\n${entrega}`;
   window.open(wa(ultimaMsg),"_blank","noopener");
   etapa=3;desenhar();$("tot").scrollTop=0;}
 function fimHtml(){const st=statusEntrega(totalPedido());
