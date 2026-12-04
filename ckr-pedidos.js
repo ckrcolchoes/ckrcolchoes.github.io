@@ -16,7 +16,7 @@
     ['saiu_para_entrega', 'Saiu para entrega'],
     ['pedido_entregue', 'Pedido entregue']
   ];
-  let sessao = null, ehAdmin = false, pedidoAtual = null;
+  let sessao = null, ehAdmin = false, pedidoAtual = null, modoRecuperacao = false;
   const $p = (id) => document.getElementById(id);
   const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,6 +32,9 @@
   #ckrContaPainel h2{margin:0 0 14px;color:#0b1530;font-size:24px} #ckrContaPainel h3{margin:18px 0 10px}
   #ckrContaPainel label{display:block;font-size:13px;font-weight:700;margin:9px 0 4px}
   #ckrContaPainel input,#ckrContaPainel select{width:100%;padding:11px;border:1px solid #cbd2df;border-radius:9px;font:inherit;background:#fff;color:#16203a}
+  #ckrContaPainel .ckr-senha-linha{display:flex;gap:7px;align-items:stretch}
+  #ckrContaPainel .ckr-senha-linha input{flex:1;min-width:0}
+  #ckrContaPainel .ckr-senha-linha button{white-space:nowrap;background:#e9edf5;color:#16203a}
   #ckrContaPainel .ckr-linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #ckrContaPainel .ckr-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   #ckrContaPainel button{border:0;border-radius:9px;padding:10px 14px;background:#0b1530;color:#fff;font-weight:700;cursor:pointer}
@@ -74,10 +77,18 @@
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
       <label>E-mail</label><input id="ckrEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
-      <label>Senha</label><input id="ckrSenha" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres">
+      <label>Senha</label><div class="ckr-senha-linha"><input id="ckrSenha" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"><button type="button" id="ckrMostrarSenha" aria-label="Mostrar senha">Mostrar</button></div>
       <div class="ckr-botoes"><button id="ckrEntrar">Entrar</button><button class="verde" id="ckrCadastrar">Criar minha conta</button><button class="sec" id="ckrRecuperar">Esqueci a senha</button></div>
       <div id="ckrAuthMsg" class="ckr-msg" hidden></div>`;
       $p('ckrEntrar').onclick = entrar; $p('ckrCadastrar').onclick = cadastrar; $p('ckrRecuperar').onclick = recuperar;
+      $p('ckrMostrarSenha').onclick = () => {
+        const campo = $p('ckrSenha');
+        const visivel = campo.type === 'password';
+        campo.type = visivel ? 'text' : 'password';
+        $p('ckrMostrarSenha').textContent = visivel ? 'Ocultar' : 'Mostrar';
+        $p('ckrMostrarSenha').setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+      };
+      if (modoRecuperacao) renderNovaSenha();
       return;
     }
     await verificarAdmin();
@@ -89,25 +100,61 @@
     await listarPedidos();
   }
   function authMsg(msg) { const el = $p('ckrAuthMsg'); if (el) { el.hidden = false; el.textContent = msg; } }
+  function erroAuth(e) {
+    const m = String(e?.message || e || 'Erro desconhecido');
+    if (/failed to fetch|fetch failed|networkerror|load failed/i.test(m))
+      return 'O navegador não conseguiu conectar ao Supabase. Verifique a internet, o endereço do projeto e se o projeto está ativo. Isso não é um erro de senha.';
+    if (/rate limit|too many requests|429/i.test(m))
+      return 'Muitas tentativas em pouco tempo. Aguarde um pouco antes de tentar novamente.';
+    if (/smtp|email|mail/i.test(m))
+      return 'O Supabase recusou o envio do e-mail: ' + m + '. Verifique a configuração SMTP em Authentication > SMTP Settings.';
+    return m;
+  }
   async function entrar() {
     const email = $p('ckrEmail').value.trim(), password = $p('ckrSenha').value;
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return authMsg('Não foi possível entrar: ' + error.message);
-    sessao = data.session; preencherCliente(); await renderConta();
+    if (!email || !password) return authMsg('Informe seu e-mail e sua senha.');
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return authMsg('Não foi possível entrar: ' + erroAuth(error));
+      sessao = data.session; preencherCliente(); await renderConta();
+    } catch (e) { authMsg('Falha ao tentar entrar: ' + erroAuth(e)); }
   }
   async function cadastrar() {
     const email = $p('ckrEmail').value.trim(), password = $p('ckrSenha').value;
-    if (!email || password.length < 6) return authMsg('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
-    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) return authMsg('Não foi possível criar a conta: ' + error.message);
-    if (data.session) { sessao = data.session; preencherCliente(); await renderConta(); }
-    else authMsg('Cadastro iniciado! Confira seu e-mail e confirme a conta. Depois volte ao site e entre com sua senha.');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authMsg('Informe um e-mail válido.');
+    if (password.length < 6) return authMsg('A senha precisa ter pelo menos 6 caracteres.');
+    try {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) return authMsg('Não foi possível criar a conta: ' + erroAuth(error));
+      if (data.session) { sessao = data.session; preencherCliente(); await renderConta(); }
+      else authMsg('Solicitação de cadastro recebida. Se o Supabase estiver configurado para confirmar e-mail, confira sua caixa de entrada e o spam. Se nada chegar, o administrador precisa configurar o SMTP do Supabase.');
+    } catch (e) { authMsg('Falha ao criar a conta: ' + erroAuth(e)); }
   }
   async function recuperar() {
     const email = $p('ckrEmail').value.trim();
-    if (!email) return authMsg('Digite seu e-mail para receber o link de recuperação.');
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    authMsg(error ? error.message : 'Enviamos as instruções de recuperação para seu e-mail.');
+    if (!email) return authMsg('Digite seu e-mail no campo acima para receber o link de recuperação.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authMsg('O formato do e-mail parece inválido. Confira e tente novamente.');
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) return authMsg('Não foi possível solicitar a recuperação: ' + erroAuth(error));
+      authMsg('Solicitação enviada ao serviço de e-mail. Confira a caixa de entrada, spam e lixo eletrônico. Se não chegar, o SMTP do Supabase precisa ser configurado.');
+    } catch (e) { authMsg('Falha ao solicitar a recuperação: ' + erroAuth(e)); }
+  }
+  function renderNovaSenha() {
+    conteudo.innerHTML = `<h3>Definir nova senha</h3><p>Digite sua nova senha para concluir a recuperação.</p>
+      <label>Nova senha</label><div class="ckr-senha-linha"><input id="ckrNovaSenha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"><button type="button" id="ckrMostrarNova">Mostrar</button></div>
+      <div class="ckr-botoes"><button class="verde" id="ckrSalvarNova">Salvar nova senha</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>`;
+    $p('ckrMostrarNova').onclick = () => { const i=$p('ckrNovaSenha'),v=i.type==='password'; i.type=v?'text':'password'; $p('ckrMostrarNova').textContent=v?'Ocultar':'Mostrar'; };
+    $p('ckrSalvarNova').onclick = async () => {
+      const password=$p('ckrNovaSenha').value;
+      if(password.length<6) return authMsg('A nova senha precisa ter pelo menos 6 caracteres.');
+      try {
+        const {error}=await sb.auth.updateUser({password});
+        if(error) return authMsg('Não foi possível alterar a senha: '+erroAuth(error));
+        modoRecuperacao=false;
+        authMsg('Senha alterada com sucesso. Agora você já pode entrar com a nova senha.');
+      } catch(e) { authMsg('Falha ao alterar a senha: '+erroAuth(e)); }
+    };
   }
   async function sair() { await sb.auth.signOut(); sessao = null; ehAdmin = false; await renderConta(); }
   function preencherCliente() {
@@ -219,5 +266,14 @@
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); });
-  sb.auth.onAuthStateChange((_event, session) => { sessao = session; if (modal.classList.contains('aberto')) renderConta(); });
+  sb.auth.onAuthStateChange((_event, session) => {
+    sessao = session;
+    if (_event === 'PASSWORD_RECOVERY') {
+      modoRecuperacao = true;
+      if (modal.classList.contains('aberto')) renderNovaSenha();
+      else abrir();
+      return;
+    }
+    if (modal.classList.contains('aberto') && !modoRecuperacao) renderConta();
+  });
 })();
