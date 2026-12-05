@@ -46,6 +46,9 @@
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-fechar{font-size:24px;padding:3px 10px!important;background:#edf0f5!important;color:#16203a!important}
+  #ckrContaPainel .ckr-senha{position:relative}
+  #ckrContaPainel .ckr-senha input{padding-right:88px}
+  #ckrContaPainel .ckr-senha button.ckr-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;font-size:12px;background:#e9edf5;color:#16203a;border-radius:7px}
   @media(max-width:560px){#ckrContaPainel{padding:16px}#ckrContaPainel .ckr-linha{grid-template-columns:1fr}#ckrContaBtn{font-size:13px;padding:10px}}
   `;
   document.head.appendChild(style);
@@ -61,6 +64,25 @@
     <div id="ckrContaConteudo"></div></section>`;
   document.body.appendChild(modal);
   const conteudo = $p('ckrContaConteudo');
+  // Botão "Mostrar/Ocultar" em todo campo de senha da janela
+  function olhos() {
+    conteudo.querySelectorAll('input[type="password"]').forEach(inp => {
+      if (inp.parentElement.classList.contains('ckr-senha')) return;
+      const w = document.createElement('div'); w.className = 'ckr-senha';
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ckr-olho';
+      b.textContent = 'Mostrar'; b.setAttribute('aria-label', 'Mostrar senha'); w.appendChild(b);
+    });
+  }
+  new MutationObserver(olhos).observe(conteudo, { childList: true, subtree: true });
+  conteudo.addEventListener('click', e => {
+    const b = e.target.closest('.ckr-olho'); if (!b) return;
+    const i = b.parentElement.querySelector('input'); if (!i) return;
+    const ver = i.type === 'password';
+    i.type = ver ? 'text' : 'password';
+    b.textContent = ver ? 'Ocultar' : 'Mostrar';
+    b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
+  });
   const abrir = () => { modal.classList.add('aberto'); renderConta(); };
   const fechar = () => modal.classList.remove('aberto');
   contaBtn.addEventListener('click', abrir);
