@@ -139,13 +139,35 @@
     if (error) return authMsg(/rate limit/i.test(error.message) ? 'Muitos e-mails enviados em pouco tempo. Aguarde alguns minutos e tente de novo, ou finalize o pedido sem e-mail.' : 'Não foi possível criar a conta: ' + error.message);
     if (data.user && data.user.identities && data.user.identities.length === 0) return authMsg('Este e-mail já tem cadastro. Use "Entrar" ou "Esqueci a senha".');
     if (data.session) { sessao = data.session; preencherCliente(); await renderConta(); }
-    else authMsg('Cadastro iniciado! Confira seu e-mail e confirme a conta. Depois volte ao site e entre com sua senha.');
+    else avisoEmail(email, 'cadastro');
   }
   async function vincularConta() {
     const email = $p('ckrVincEmail').value.trim(), password = $p('ckrVincSenha').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) return authMsg('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
     const { error } = await sb.auth.updateUser({ email, password });
-    authMsg(error ? 'Não foi possível guardar: ' + error.message : 'Quase lá! Enviamos um link de confirmação para seu e-mail. Depois de confirmar, seus pedidos ficam na sua conta.');
+    if (error) authMsg('Não foi possível guardar: ' + erroAmigavel(error.message)); else avisoEmail(email, 'cadastro');
+  }
+  let _tAviso = null;
+  function avisoEmail(email, tipo) {
+    clearTimeout(_tAviso);
+    const el = $p('ckrAuthMsg'); if (!el) return;
+    const assunto = tipo === 'senha' ? 'o link para criar uma nova senha' : 'o link para confirmar sua conta';
+    el.hidden = false;
+    el.innerHTML = '📧 <b>Verifique seu e-mail!</b><br>Enviamos ' + assunto + ' para <b>' + escapeHtml(email) + '</b>.<br>Abra sua caixa de entrada e clique no link da mensagem.<div id="ckrAvisoSpam"></div>';
+    _tAviso = setTimeout(() => {
+      const a = $p('ckrAvisoSpam'); if (!a) return;
+      a.innerHTML = '<hr><b>Ainda não apareceu?</b><br>• Confira a pasta de <b>Spam / Lixo eletrônico</b> e a aba <b>Promoções</b>.<br>• Veja se o e-mail está escrito certo: <b>' + escapeHtml(email) + '</b><br>• Pode levar alguns minutos para chegar.<div class="ckr-botoes"><button type="button" class="sec" id="ckrReenviar">Reenviar e-mail</button></div>';
+      const b = $p('ckrReenviar'); if (!b) return;
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Enviando…';
+        const r = tipo === 'senha'
+          ? await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })
+          : await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (r.error) { b.disabled = false; b.textContent = 'Reenviar e-mail'; return authMsg(erroAmigavel(r.error.message)); }
+        b.textContent = 'E-mail reenviado. Aguarde alguns minutos.';
+        setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = 'Reenviar e-mail'; } }, 60000);
+      };
+    }, 10000);
   }
   function erroAmigavel(m) {
     m = String(m || '');
@@ -171,7 +193,7 @@
     const email = $p('ckrEmail').value.trim();
     if (!email) return authMsg('Digite seu e-mail para receber o link de recuperação.');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    authMsg(error ? erroAmigavel(error.message) : 'Se este e-mail tiver cadastro, enviamos o link de recuperação. Confira também a caixa de spam. Pode levar alguns minutos.');
+    if (error) authMsg(erroAmigavel(error.message)); else avisoEmail(email, 'senha');
   }
   async function sair() { await sb.auth.signOut(); sessao = null; ehAdmin = false; await renderConta(); }
   function preencherCliente() {
