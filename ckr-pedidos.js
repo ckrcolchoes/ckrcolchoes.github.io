@@ -81,10 +81,14 @@
       return;
     }
     await verificarAdmin();
-    conteudo.innerHTML = `<div class="ckr-msg">Conectado como <b>${escapeHtml(sessao.user.email)}</b></div>
+    const anonimo = !!sessao.user.is_anonymous || !sessao.user.email;
+    conteudo.innerHTML = `${anonimo
+      ? '<div class="ckr-msg">Você está comprando <b>sem e-mail</b>. Seus pedidos ficam salvos neste aparelho. Para acompanhar de qualquer aparelho, crie uma conta abaixo (opcional).</div><label>E-mail</label><input id="ckrVincEmail" type="email" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="ckrVincSenha" type="password" placeholder="Mínimo de 6 caracteres"><div class="ckr-botoes"><button class="verde" id="ckrVincular">Guardar meus pedidos numa conta</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>'
+      : '<div class="ckr-msg">Conectado como <b>' + escapeHtml(sessao.user.email) + '</b></div>'}
       <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
+    if (anonimo) $p('ckrVincular').onclick = vincularConta;
     if (ehAdmin) $p('ckrAdmin').onclick = listarTodosPedidos;
     await listarPedidos();
   }
@@ -99,9 +103,16 @@
     const email = $p('ckrEmail').value.trim(), password = $p('ckrSenha').value;
     if (!email || password.length < 6) return authMsg('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
     const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) return authMsg('Não foi possível criar a conta: ' + error.message);
+    if (error) return authMsg(/rate limit/i.test(error.message) ? 'Muitos e-mails enviados em pouco tempo. Aguarde alguns minutos e tente de novo, ou finalize o pedido sem e-mail.' : 'Não foi possível criar a conta: ' + error.message);
+    if (data.user && data.user.identities && data.user.identities.length === 0) return authMsg('Este e-mail já tem cadastro. Use "Entrar" ou "Esqueci a senha".');
     if (data.session) { sessao = data.session; preencherCliente(); await renderConta(); }
     else authMsg('Cadastro iniciado! Confira seu e-mail e confirme a conta. Depois volte ao site e entre com sua senha.');
+  }
+  async function vincularConta() {
+    const email = $p('ckrVincEmail').value.trim(), password = $p('ckrVincSenha').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) return authMsg('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
+    const { error } = await sb.auth.updateUser({ email, password });
+    authMsg(error ? 'Não foi possível guardar: ' + error.message : 'Quase lá! Enviamos um link de confirmação para seu e-mail. Depois de confirmar, seus pedidos ficam na sua conta.');
   }
   async function recuperar() {
     const email = $p('ckrEmail').value.trim();
@@ -184,21 +195,25 @@
     const linhas = linhasPedido();
     const resumo = resumoPag(total);
     const msg = `🔗 PEDIDO DE LINK DE PAGAMENTO — CKR COLCHÕES\nPedido nº: ${numero}\n\nOlá! Quero fechar este pedido:\n${linhas}\nTotal: ${R(total)}\nForma de pagamento escolhida: ${resumo}\n\n➡️ Por favor, me enviem o LINK DE PAGAMENTO por aqui.\n\n👤 DADOS DO CLIENTE\nNome: ${F.nome.trim()}\nCPF: ${String(F.cpf || '').trim() || 'Não informado'}\nE-mail: ${String(F.email || '').trim() || 'Não informado'}\nTelefone: ${F.tel}\nEndereço informado: ${endereco('')}\n\n${tipo==='entrega'?'🚚 ENTREGA em: '+endereco(sEntrega)+'\nPrazo: até 24h após a confirmação da compra.':'🏬 RETIRADA NA LOJA: '+LOJA.endereco}`;
-    const pedido = { numero, cliente_id:sessao.user.id, nome_cliente:F.nome.trim(), cpf_cliente:String(F.cpf || '').trim() || null, email_cliente:String(F.email || '').trim() || null, telefone_cliente:F.tel, endereco_cliente:endereco(''), endereco_entrega_texto:enderecoEntrega, tipo_entrega:tipo, total, pagamento_escolhido:resumo, pagamento_status:'aguardando', status:'aguardando_pagamento', mensagem_whatsapp:msg };
+    const pedido = { numero, cliente_id:sessao.user.id, nome_cliente:F.nome.trim(), cpf_cliente:String(F.cpf || '').trim() || null, email_cliente:String(F.email || '').trim(), telefone_cliente:F.tel, endereco_cliente:endereco(''), endereco_entrega_texto:enderecoEntrega, tipo_entrega:tipo, total, pagamento_escolhido:resumo, pagamento_status:'aguardando', status:'aguardando_pagamento', mensagem_whatsapp:msg };
     const { data: salvo, error } = await sb.from('pedidos').insert(pedido).select('id').single();
     if (error) throw new Error(error.message);
     const linhasItens = itens.map(i => ({ ...i, pedido_id:salvo.id }));
     const { error: itensError } = await sb.from('pedido_itens').insert(linhasItens);
     if (itensError) throw new Error('Pedido gravado, mas houve erro ao gravar os itens: ' + itensError.message);
-    await sb.from('ckr_clientes').upsert({ user_id:sessao.user.id, nome:F.nome.trim(), cpf:String(F.cpf || '').trim() || null, email:String(F.email || '').trim() || null, telefone:F.tel, endereco:endereco(''), atualizado_em:new Date().toISOString() }, { onConflict:'user_id' });
+    await sb.from('ckr_clientes').upsert({ user_id:sessao.user.id, nome:F.nome.trim(), cpf:String(F.cpf || '').trim() || null, email:String(F.email || '').trim(), telefone:F.tel, endereco:endereco(''), atualizado_em:new Date().toISOString() }, { onConflict:'user_id' });
     return { numero, msg };
   }
   const enviarOriginal = window.enviar;
   window.enviar = async function () {
     if (!validarPedido()) return;
-    if (!sessao) { abrir(); authMsg('Para registrar e acompanhar este pedido, entre ou crie sua conta. Depois volte ao carrinho e toque em finalizar novamente.'); return; }
     const janela = window.open('about:blank', '_blank');
     try {
+      if (!sessao) {
+        const { data, error } = await sb.auth.signInAnonymously();
+        if (error) throw new Error('Não foi possível iniciar o pedido sem e-mail: ' + error.message);
+        sessao = data.session;
+      }
       const pedido = await gravarPedido();
       ultimaMsg = pedido.msg;
       if (janela) janela.location.href = wa(ultimaMsg);
@@ -215,7 +230,7 @@
     const html = fimHtmlOriginal();
     const numero = window.__ckrUltimoPedido;
     if (!numero) return html;
-    return html.replace('<div class="ico">📲</div>', '<div class="ico">📲</div><p><b>Número do pedido: ' + escapeHtml(numero) + '</b></p><p>Você também pode acompanhar as etapas em <b>Minha conta / Pedidos</b>.</p>');
+    return html.replace('<div class="ico">📲</div>', '<div class="ico">📲</div><p><b>Número do pedido: ' + escapeHtml(numero) + '</b></p><p>Você pode acompanhar as etapas em <b>Minha conta / Pedidos</b> neste aparelho.</p>');
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); });
