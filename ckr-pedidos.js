@@ -17,6 +17,8 @@
     ['pedido_entregue', 'Pedido entregue']
   ];
   let sessao = null, ehAdmin = false, pedidoAtual = null;
+  // true quando o cliente chegou pelo link de recuperação de senha enviado por e-mail
+  let recuperando = /type=recovery/.test(location.hash + location.search);
   const $p = (id) => document.getElementById(id);
   const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,6 +73,15 @@
     ehAdmin = !error && !!data;
   }
   async function renderConta() {
+    if (recuperando && sessao) {
+      conteudo.innerHTML = `<h3>Criar nova senha</h3><p>Digite a nova senha da sua conta.</p>
+      <label>Nova senha</label><input id="ckrNovaSenha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+      <label>Repita a nova senha</label><input id="ckrNovaSenha2" type="password" autocomplete="new-password">
+      <div class="ckr-botoes"><button class="verde" id="ckrSalvarSenha">Salvar nova senha</button></div>
+      <div id="ckrAuthMsg" class="ckr-msg" hidden></div>`;
+      $p('ckrSalvarSenha').onclick = salvarNovaSenha;
+      return;
+    }
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
       <label>E-mail da conta (obrigatório)</label><input id="ckrEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
@@ -96,7 +107,7 @@
   async function entrar() {
     const email = $p('ckrEmail').value.trim(), password = $p('ckrSenha').value;
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return authMsg('Não foi possível entrar: ' + error.message);
+    if (error) return authMsg('Não foi possível entrar: ' + erroAmigavel(error.message));
     sessao = data.session; preencherCliente(); await renderConta();
   }
   async function cadastrar() {
@@ -114,11 +125,31 @@
     const { error } = await sb.auth.updateUser({ email, password });
     authMsg(error ? 'Não foi possível guardar: ' + error.message : 'Quase lá! Enviamos um link de confirmação para seu e-mail. Depois de confirmar, seus pedidos ficam na sua conta.');
   }
+  function erroAmigavel(m) {
+    m = String(m || '');
+    if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos. Se esqueceu a senha, use "Esqueci a senha".';
+    if (/email not confirmed/i.test(m)) return 'Você ainda não confirmou o e-mail. Abra a mensagem que enviamos (veja também o spam) e clique no link de confirmação.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
+    if (/same password|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
+    return m;
+  }
+  async function salvarNovaSenha() {
+    const a = $p('ckrNovaSenha').value, b = $p('ckrNovaSenha2').value;
+    if (a.length < 6) return authMsg('A senha precisa ter pelo menos 6 caracteres.');
+    if (a !== b) return authMsg('As duas senhas não são iguais.');
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return authMsg('Não foi possível salvar: ' + erroAmigavel(error.message));
+    recuperando = false;
+    history.replaceState(null, '', location.pathname);
+    await renderConta();
+    const lista = $p('ckrPedidosLista');
+    if (lista) lista.insertAdjacentHTML('beforebegin', '<div class="ckr-msg">Senha alterada com sucesso!</div>');
+  }
   async function recuperar() {
     const email = $p('ckrEmail').value.trim();
     if (!email) return authMsg('Digite seu e-mail para receber o link de recuperação.');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    authMsg(error ? error.message : 'Enviamos as instruções de recuperação para seu e-mail.');
+    authMsg(error ? erroAmigavel(error.message) : 'Se este e-mail tiver cadastro, enviamos o link de recuperação. Confira também a caixa de spam. Pode levar alguns minutos.');
   }
   async function sair() { await sb.auth.signOut(); sessao = null; ehAdmin = false; await renderConta(); }
   function preencherCliente() {
@@ -234,5 +265,10 @@
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); });
-  sb.auth.onAuthStateChange((_event, session) => { sessao = session; if (modal.classList.contains('aberto')) renderConta(); });
+  sb.auth.onAuthStateChange((event, session) => {
+    sessao = session;
+    if (event === 'PASSWORD_RECOVERY') recuperando = true;
+    if (recuperando && session) modal.classList.add('aberto');
+    if (modal.classList.contains('aberto')) renderConta();
+  });
 })();
