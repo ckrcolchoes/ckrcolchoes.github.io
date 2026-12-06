@@ -164,6 +164,20 @@ section h2{font-family:Georgia,serif;font-size:36px;margin-bottom:6px}
 .pct{background:var(--gold);color:#1a1200;font-weight:800;font-size:13px;padding:3px 10px;border-radius:8px;margin-left:8px}
 .pbox .acts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}.acts .btn{flex:1;min-width:160px}
 .ent{font-size:14px;color:var(--muted)}
+/* Preço estilo loja grande: Economize, à vista, ou até Nx, ver parcelas */
+.eco{display:inline-block;background:#16a34a24;color:#16a34a;font-weight:800;font-size:13px;padding:3px 10px;border-radius:8px;margin-left:8px}
+.pbox .avista{font:700 15px system-ui,sans-serif;color:var(--muted);margin-left:6px}
+.ou{margin-top:6px;font-size:15px;line-height:1.35;color:var(--ink)}.ou b{font-weight:800}
+.vpar{display:flex;align-items:center;gap:6px;background:none;border:0;padding:10px 0 4px;color:var(--blue);font:800 15px system-ui,sans-serif;cursor:pointer}
+.pmod{position:fixed;inset:0;background:#000b;z-index:90;display:none;align-items:center;justify-content:center;padding:12px}.pmod.on{display:flex}
+.pmbox{background:var(--bg);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px 18px 22px;position:relative}
+.pmbox h3{margin:0 40px 2px 0;font-size:20px}.pmbox .psub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.pmbox .pmx{position:absolute;top:10px;right:12px;border:0;background:none;color:var(--muted);font-size:28px;cursor:pointer}
+.pmtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.pmtabs button{border:1px solid #8886;background:var(--card);color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer;font-size:14px}
+.pmtabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ptab{width:100%;border-collapse:collapse;font-size:14px}.ptab td{padding:9px 10px;border-bottom:1px solid #8883;vertical-align:top}.ptab tr:nth-child(even) td{background:#8881}
+.ptab tr.p1 td{background:#e0b87a40;font-weight:700}
+.pminfo{background:var(--card);border:1px solid #8883;border-radius:12px;padding:16px;font-size:15px}.pminfo b{font-size:22px;display:block;margin:4px 0}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .specs div{background:var(--card);border:1px solid #8883;border-radius:14px;padding:12px 16px}.specs small{color:var(--muted);display:block;font-size:13px}.specs b{font-size:17px}
 .sob{display:grid;grid-template-columns:1fr 1.2fr;gap:36px;margin-top:34px}
@@ -400,6 +414,7 @@ body.comrel section{scroll-margin-top:170px}
 <a class="btn fab" id="wa-fab" target="_blank" rel="noopener">💬 Dúvidas? WhatsApp</a>
 
 <div class="ov" id="ov"><div class="det" id="det"></div></div>
+<div class="pmod" id="pmod" onclick="if(event.target===this)fecharParc()"><div class="pmbox" id="pmbox"></div></div>
 <aside class="dr" id="dr">
   <button class="x" id="drx" aria-label="Fechar">×</button>
   <h3>Seu carrinho</h3><div class="itens" id="itens"></div>
@@ -532,6 +547,38 @@ $("filtros").onclick=e=>{if(e.target.dataset.c)mostrar(e.target.dataset.c)};
 $("grid").onclick=e=>{const t=e.target.closest(".thumbs button");if(t){e.stopPropagation();trocar(t,".card");return}const c=e.target.closest(".card");if(c)abrir(+c.dataset.i)};
 mostrar("todos");
 
+/* ---------- Opções de parcelamento (janela "Consulte todas as parcelas") ---------- */
+const MOSTRAR_JUROS_AM=true;   // false = esconde a coluna "juros de X% a.m."
+const economia=(t,p)=>{const pr=novo(t[1],p);return t[1]!=null&&pr!=null&&t[1]>pr?Math.round((t[1]-pr)*100)/100:0};
+const pct2=x=>x.toFixed(2).replace(".",",");
+/* taxa mensal equivalente (1ª parcela em 30 dias), só para exibir "juros de X% a.m." */
+function jurosAM(pv,n,total){const pmt=total/n;let lo=0,hi=1;for(let k=0;k<60;k++){const m=(lo+hi)/2,v=pmt*(1-Math.pow(1+m,-n))/m;if(v>pv)lo=m;else hi=m}return (lo+hi)/2*100}
+let _pp={i:0,k:0,aba:"credito",b:"vm"};
+function abrirParc(i,k){_pp={i,k,aba:"credito",b:"vm"};desenhaParc();$("pmod").classList.add("on");}
+function fecharParc(){$("pmod").classList.remove("on");}
+function paba(a){_pp.aba=a;desenhaParc();}
+function pband(b){_pp.b=b;desenhaParc();}
+function desenhaParc(){
+  const p=PRODUTOS[_pp.i],t=p.tamanhos[_pp.k],pr=novo(t[1],p),b=_pp.b;
+  const abas=[["credito","Cartão de Crédito"],["debito","Cartão de Débito"],["pix","Pix"]];
+  let corpo="";
+  if(_pp.aba=="credito"){
+    const bs=`<div class="pmtabs">${Object.entries(BANDEIRAS).map(([k,v])=>`<button type="button" class="${b==k?"on":""}" onclick="pband('${k}')">${v}</button>`).join("")}</div>`;
+    const linhas=Array.from({length:PARC},(_,j)=>j+1).map(n=>{
+      const tot=totalCartao(pr,n,b),par=tot/n;
+      const j2=n==1?`taxa de ${pct2(TAXAS[b][0])}%`:`juros de ${pct2(jurosAM(pr,n,tot))}% a.m.`;
+      return `<tr class="${n==1?"p1":""}"><td>${n}x</td><td>${R(par)}</td>${MOSTRAR_JUROS_AM?`<td>${j2}</td>`:""}<td>Total ${R(tot)}</td></tr>`}).join("");
+    corpo=bs+`<table class="ptab"><tbody>${linhas}</tbody></table><div class="psub" style="margin-top:10px">Valores com as taxas da bandeira já incluídas. O valor exato depende da bandeira e do número de parcelas escolhido.</div>`;
+  }else if(_pp.aba=="debito"){
+    corpo=`<div class="pminfo">Cartão de débito, à vista<b>${R(pr)}</b>Sem taxa adicional.</div>`;
+  }else{
+    corpo=`<div class="pminfo">Pix${PIXD?` (-${PIXD}%)`:""}<b>${R(pixv(pr))}</b>${PIXD?`De ${R(pr)} por ${R(pixv(pr))} pagando no Pix.`:"Pague na hora, sem taxa."}</div>`;
+  }
+  $("pmbox").innerHTML=`<button type="button" class="pmx" onclick="fecharParc()" aria-label="Fechar">×</button><h3>Consulte todas as parcelas</h3><div class="psub">${p.nome} · ${t[0]}</div>
+  <div class="pmtabs">${abas.map(([k,v])=>`<button type="button" class="${_pp.aba==k?"on":""}" onclick="paba('${k}')">${v}</button>`).join("")}</div>${corpo}`;
+}
+document.addEventListener("keydown",e=>{if(e.key=="Escape")fecharParc()});
+
 /* ---------- Detalhe do produto ---------- */
 function abrir(i,k=0){const p=PRODUTOS[i],t=p.tamanhos[k],pr=t[1]!=null?novo(t[1],p):null;
   const disp=esgT(t)?"Esgotado":t[3]==null?"Consulte":t[3]<=2?`Últimas ${t[3]} un.`:"Em estoque";
@@ -539,8 +586,10 @@ function abrir(i,k=0){const p=PRODUTOS[i],t=p.tamanhos[k],pr=t[1]!=null?novo(t[1
   <div class="dg"><div class="bigwrap"><div class="bigph">${esgT(t)?'<span class="off esg">Esgotado</span>':pr!=null?off(p):""}<img src="${foto(p)}" alt="${p.nome}">${fotos(p).length>1?'<button type="button" class="garr l" data-d="-1" aria-label="Foto anterior">‹</button><button type="button" class="garr r" data-d="1" aria-label="Próxima foto">›</button>':""}${thumbs(p,"")}</div></div>
   <div><div class="cat">${CATS[p.cat]}</div><h2>${p.nome}</h2>
   ${p.tamanhos.length>1?`<div class="tsel">${p.tamanhos.map((x,j)=>`<button class="${j==k?"on":""}" onclick="abrir(${i},${j})">${x[0]}${esgT(x)?" · esgotado":""}</button>`).join("")}</div>`:`<div class="cat" style="color:var(--muted);letter-spacing:.05em;margin-bottom:16px">${t[0]}</div>`}
-  <div class="pbox">${pr!=null?`${descP(p)?`<span class="de">${R(t[1])}</span><span class="pct">-${descP(p)}%</span>`:""}<div class="por">${R(pr)}</div>
-    <div class="ent">${resumoUltimaParcela(pr)}${PIXD?` · <b>${R(pixv(pr))}</b> no Pix (-${PIXD}%)`:""}</div>`:`<div class="consulte">Preço sob consulta</div><div class="ent">Fale com a gente pelo WhatsApp.</div>`}
+  <div class="pbox">${pr!=null?`${descP(p)?`<span class="de">${R(t[1])}</span><span class="pct">-${descP(p)}%</span>`:""}${economia(t,p)?`<span class="eco">Economize ${R(economia(t,p))}</span>`:""}<div class="por">${R(pr)}<span class="avista">à vista</span></div>
+    <div class="ou">ou até <b>${PARC}x de ${R(totalCartao(pr,PARC,"vm")/PARC)}</b><br>com juros no cartão</div>
+    <button type="button" class="vpar" onclick="abrirParc(${i},${k})">Ver opções de parcelamento <span>›</span></button>
+    ${PIXD?`<div class="ent"><b>${R(pixv(pr))}</b> no Pix (-${PIXD}%)</div>`:""}`:`<div class="consulte">Preço sob consulta</div><div class="ent">Fale com a gente pelo WhatsApp.</div>`}
     ${esgT(t)?`<div class="esgmsg">Esgotado no momento. Chame a gente e avisamos quando chegar.</div>`:""}
     <div class="acts">${esgT(t)?`<a class="btn" target="_blank" rel="noopener" href="${wa(`Olá! O ${p.nome} (${t[0]}) está esgotado no site. Podem me avisar quando chegar? Ref. ${t[2]}`)}">🔔 Avise-me quando chegar</a>`:`${pr!=null?`<button class="btn buy" onclick="add(${i},${k})">🛍 Adicionar ao carrinho</button>`:""}
     <a class="btn" target="_blank" rel="noopener" href="${wa(`Olá! Quero o ${p.nome} (${t[0]})${pr!=null?" por "+R(pr):""}. Ref. ${t[2]}`)}">${pr!=null?"Comprar no WhatsApp":"Consultar preço no WhatsApp"}</a>`}</div>
