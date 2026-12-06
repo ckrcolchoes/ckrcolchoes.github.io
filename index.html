@@ -505,6 +505,8 @@ ${descP(p)?`<div class="de">${R(t[1])}</div>`:""}<div class="por">${R(novo(t[1],
 $("dots").innerHTML=grupos.map(()=>"<i></i>").join("");
 function banner(){if(!grupos.length)return;$("stage").innerHTML=grupos[g].map(slide).join("");[...$("dots").children].forEach((d,k)=>d.classList.toggle("on",k==g));}
 banner();
+/* Chamada pelo ckr-pedidos.js quando o estoque do Supabase chega: refaz banner e catálogo */
+function estoqueAtualizado(){BANNER.length=0;PRODUTOS.forEach((p,i)=>{if(menor(p)&&!esgP(p))BANNER.push(i)});grupos.length=0;for(let i=0;i<BANNER.length;i+=3)grupos.push(BANNER.slice(i,i+3));g=0;$("dots").innerHTML=grupos.map(()=>"<i></i>").join("");if(grupos.length)banner();else $("stage").innerHTML="";$("ant").style.display=$("prox").style.display=grupos.length<2?"none":"";if(typeof mostrar==="function")mostrar();}
 let _pz;const ir=d=>{if(!grupos.length)return;g=(g+d+grupos.length)%grupos.length;banner();pausado=true;clearTimeout(_pz);_pz=setTimeout(()=>pausado=false,6000)};
 $("ant").onclick=()=>ir(-1);$("prox").onclick=()=>ir(1);
 if(grupos.length<2){$("ant").style.display="none";$("prox").style.display="none"}
