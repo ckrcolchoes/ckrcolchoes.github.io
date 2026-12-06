@@ -1,0 +1,185 @@
+-- CKR Colchões: estoque automático (baixa quando o pagamento é aprovado)
+-- Execute no SQL Editor do Supabase, DEPOIS do SQL_SUPABASE_PEDIDOS.txt.
+-- Pode rodar mais de uma vez sem problema.
+
+-- 1) Tabela de estoque (referencia = mesmo código que está em produtos.js, 3º item do tamanho)
+create table if not exists public.ckr_estoque (
+  referencia text primary key,
+  quantidade integer not null default 0 check (quantidade >= 0),
+  atualizado_em timestamptz not null default now()
+);
+
+alter table public.ckr_estoque enable row level security;
+
+-- O site (visitantes) pode LER o estoque; só administrador altera.
+drop policy if exists "todos leem estoque" on public.ckr_estoque;
+create policy "todos leem estoque" on public.ckr_estoque
+for select to anon, authenticated using (true);
+
+drop policy if exists "admin altera estoque" on public.ckr_estoque;
+create policy "admin altera estoque" on public.ckr_estoque
+for all to authenticated using (public.ckr_pedidos_e_admin()) with check (public.ckr_pedidos_e_admin());
+
+grant select on public.ckr_estoque to anon, authenticated;
+grant insert, update, delete on public.ckr_estoque to authenticated;
+
+-- 2) Estoque inicial = os números que hoje estão no produtos.js
+--    (on conflict do nothing: se rodar de novo, NÃO sobrescreve o que já foi baixado)
+insert into public.ckr_estoque (referencia, quantidade) values
+  ('REF-SOFT-D20', 4),  -- Soft D-20 · Solteiro 88×188
+  ('1041691790', 0),  -- Freedom · Casal 138×188
+  ('CON-500', 1),  -- Versalhes · Casal 158×198
+  ('2026100117090502', 1),  -- Versalhes · Casal 138×188
+  ('1041527882', 2),  -- Elegante Super Pocket · Casal 138×188
+  ('2026082016444398', 0),  -- Deep Sleep · Casal 138×188
+  ('CON-005', 1),  -- Airtech 1.0.0 · Solteiro 88×188
+  ('2026100117090102', 2),  -- Airtech 1.0.0 · Casal 138×188
+  ('2026082516021804', 1),  -- Airtech 1.5.0 Ortopillow · Solteiro 88×188
+  ('2026100811175102', 2),  -- Airtech 1.5.0 Ortopillow · Casal 138×188
+  ('2026082516021805', 2),  -- Airtech Spring Pocket · Solteiro 88×188
+  ('2026101214262931', 1),  -- Airtech Spring Pocket · Solteirão 108×198
+  ('2026082516021806', 3),  -- Airtech Spring Pocket · Casal 138×188
+  ('2026080110163402', 0),  -- Fit Spring · Solteiro 88×188
+  ('2026082016413700', 2),  -- Fit Spring · Casal 138×188
+  ('1041528678', 1),  -- FIT SPRING POCKET · Casal 138×188X30
+  ('2026082016444300', 0),  -- Iso Superpocket · Casal 138×188
+  ('2026082016444301', 0),  -- Physical Nanolastic Ortopillow · Solteiro 88×188
+  ('2026100117195903', 1),  -- Physical Nanolastic Ortopillow · Solteirão 108×198
+  ('2026100117195900', 1),  -- Physical Nanolastic Ortopillow · Casal 138×188
+  ('2026082516021800', 6),  -- Physical Ultra Resistente · Solteiro 88×188
+  ('2026053008483404', 4),  -- Physical Ultra Resistente · Casal 138×188
+  ('CON-006', 1),  -- Physical Resistente Liso · Solteiro 88×188
+  ('2026050209463100', 2),  -- Physical Resistente Liso · Casal 138×188
+  ('STAR-BLACK-138', 1),  -- Star Black · Casal 138×188×38
+  ('CON-007', 0),  -- Fit 33 · Solteiro 88×188
+  ('BAU-138', 1),  -- Base Sommier Baú · Casal 138×188×39
+  ('2026100117155902', 0),  -- Base Sommier Baú · Solteiro 88×188×25 (preta)
+  ('2026100117195901', 1),  -- Base Sommier Corino Vazada · Solteiro 88×188×25 (preta vazada)
+  ('2026100117195904', 0),  -- Base Sommier Corino Vazada · Solteirão 108×198×23 (cinza)
+  ('2026100117195902', 1),  -- Colchão Auxiliar Cori Nero · Auxiliar 79×171×11
+  ('1050393441', 1),  -- Conjungada com Auxiliar · Solteiro 88×188×37
+  ('2026082516021699', 1),  -- Box Standard · Casal 158×198×30 (preto)
+  ('2026082516021599', 0),  -- Box Standard · Solteiro 88×188×30
+  ('202608251602199', 0),  -- Box Standard · Casal 138×188×23
+  ('2026082516021807', 8),  -- Box Sommier · Solteiro 88×188×23
+  ('1051612143', 1),  -- Box Sommier · Solteirão Corino Cinza 108×198×23
+  ('2026082516021808', 10),  -- Box Sommier · Casal 138×188×23
+  ('1050315944', 1),  -- Box Sommier · Casal 138×188×30
+  ('CON-011', 1),  -- Box Sommier · Casal 158×198×30
+  ('20251203125958', 1),  -- Cabeceira Piave Veludo Bege · 160×120×8
+  ('20260615142619', 0),  -- Travesseiro Viscoelástico · 40×60 cm
+  ('2026100117155903', 6),  -- Travesseiro Nuvem · 60×40 cm
+  ('1090710090', 23),  -- Travesseiro Flocos · 60×40 cm
+  ('2026082516142107', 5),  -- Suavencosto Sleep · 40×40×55 cm
+  ('CON-002', 1),  -- Protetor de Colchão · Solteiro 90×190
+  ('CON-009', 1),  -- Protetor de Colchão · Casal 140×190
+  ('CON-003', 1),  -- Protetor de Colchão · Queen 160×200
+  ('CON-001', 1),  -- Protetor de Colchão · Comercial 30 cm (200×110)
+  ('2026100117090100', 1),  -- Almofada Roll · 135×20×20 cm
+  ('2026021108082601', 2),  -- Mochila Camping · 40×175×55 cm
+  ('2026082516021801', 1),  -- Light D28 · Solteiro 88×188×14
+  ('2026082516021810', 0),  -- Light D33 · Solteiro 88×188×17
+  ('2026082516021809', 1),  -- Light D33 · Casal 138×188×17
+  ('2026021108082699', 1),  -- Colchonete Casca de OVO · 80×90×0,4 cm
+  ('2026021108082600', 1),  -- Colchonete para Academia · 40×90×40 cm
+  ('2026081409010000', 2),  -- Encosto Relax Premium Zeflex · 40×40×60 cm
+  ('CON-008', 7)  -- Travesseiro Conforto Anatômico · 40×60 cm
+on conflict (referencia) do nothing;
+
+-- 3) Marca se o pedido já baixou estoque (evita baixar duas vezes)
+alter table public.pedidos add column if not exists estoque_baixado boolean not null default false;
+
+-- Cliente não pode criar pedido já "baixado"
+drop policy if exists "cliente cria pedido proprio" on public.pedidos;
+create policy "cliente cria pedido proprio" on public.pedidos
+for insert to authenticated with check (
+  cliente_id = auth.uid() and status = 'aguardando_pagamento'
+  and pagamento_status = 'aguardando' and estoque_baixado = false
+);
+
+-- 4) Novo status "cancelado" (aceito nas duas tabelas)
+alter table public.pedidos drop constraint if exists pedidos_status_check;
+alter table public.pedidos add constraint pedidos_status_check check (status in (
+  'aguardando_pagamento','pagamento_aprovado','pedido_faturado',
+  'pedido_enviado','saiu_para_entrega','pedido_entregue','cancelado'
+));
+alter table public.pedido_status_historico drop constraint if exists pedido_status_historico_status_check;
+alter table public.pedido_status_historico add constraint pedido_status_historico_status_check check (status in (
+  'aguardando_pagamento','pagamento_aprovado','pedido_faturado',
+  'pedido_enviado','saiu_para_entrega','pedido_entregue','cancelado'
+));
+
+-- 5) Gatilho: baixa o estoque UMA vez quando o pagamento é aprovado (e RECUSA a aprovação se faltar estoque)
+--    e DEVOLVE o estoque se o pedido for cancelado depois de baixado.
+create or replace function public.ckr_baixar_estoque()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  if new.status = 'cancelado' then
+    -- cancelou: só devolve se este pedido já tinha baixado o estoque
+    if new.estoque_baixado = true then
+      update public.ckr_estoque e
+         set quantidade = e.quantidade + i.qtd,
+             atualizado_em = now()
+        from (
+          select referencia, sum(quantidade)::int as qtd
+            from public.pedido_itens
+           where pedido_id = new.id and coalesce(referencia,'') <> ''
+           group by referencia
+        ) i
+       where e.referencia = i.referencia;
+      new.estoque_baixado := false;
+    end if;
+
+  elsif new.estoque_baixado = false
+        and (new.status <> 'aguardando_pagamento' or new.pagamento_status = 'aprovado') then
+    -- pagamento aprovado (ou etapa posterior): primeiro trava as linhas e confere se há estoque
+    perform 1 from public.ckr_estoque
+      where referencia in (select referencia from public.pedido_itens where pedido_id = new.id)
+      for update;
+
+    for r in
+      select i.nome, i.tamanho, i.qtd, e.quantidade
+        from (
+          select referencia, min(produto_nome) as nome, min(tamanho) as tamanho, sum(quantidade)::int as qtd
+            from public.pedido_itens
+           where pedido_id = new.id and coalesce(referencia,'') <> ''
+           group by referencia
+        ) i
+        join public.ckr_estoque e on e.referencia = i.referencia
+       where e.quantidade < i.qtd
+    loop
+      raise exception 'Estoque insuficiente de % (%): restam % un. e o pedido pede % un. Cancele ou ajuste este pedido.',
+        r.nome, r.tamanho, r.quantidade, r.qtd;
+    end loop;
+
+    -- há estoque: baixa
+    update public.ckr_estoque e
+       set quantidade = e.quantidade - i.qtd,
+           atualizado_em = now()
+      from (
+        select referencia, sum(quantidade)::int as qtd
+          from public.pedido_itens
+         where pedido_id = new.id and coalesce(referencia,'') <> ''
+         group by referencia
+      ) i
+     where e.referencia = i.referencia;
+
+    new.estoque_baixado := true;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ckr_baixar_estoque_trg on public.pedidos;
+create trigger ckr_baixar_estoque_trg
+before update of status, pagamento_status on public.pedidos
+for each row execute function public.ckr_baixar_estoque();
+
+-- Para ajustar o estoque à mão (entrada de mercadoria, correção): Supabase > Table Editor > ckr_estoque
+-- ou:  update public.ckr_estoque set quantidade = 10 where referencia = 'CON-500';
