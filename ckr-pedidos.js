@@ -158,8 +158,17 @@
     area.innerHTML = '<p>Carregando pedidos da loja…</p>';
     const { data, error } = await sb.from('pedidos').select('id,numero,nome_cliente,email_cliente,total,status,pagamento_status,tipo_entrega,created_at').order('created_at', { ascending: false }).limit(150);
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro no painel: ${escapeHtml(error.message)}</div>`; return; }
-    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
+    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button> <button class="sec" id="ckrSyncEstoque">Sincronizar estoque com produtos.js</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
     $p('ckrVoltarMeus').onclick = renderConta;
+    $p('ckrSyncEstoque').onclick = async (ev) => {
+      const b = ev.target; b.disabled = true; b.textContent = 'Sincronizando…';
+      try {
+        const r = await sincronizarEstoqueArquivo();
+        if (await carregarEstoque() && typeof estoqueAtualizado === 'function') estoqueAtualizado();
+        alert(r.alterados + ' estoque(s) atualizado(s) a partir do produtos.js e ' + r.novos + ' produto(s) novo(s) cadastrado(s) na tabela.');
+      } catch (e) { alert('Não foi possível sincronizar: ' + e.message); }
+      b.disabled = false; b.textContent = 'Sincronizar estoque com produtos.js';
+    };
     area.querySelectorAll('[data-salvar]').forEach(b => b.onclick = () => atualizarStatus(b.dataset.salvar));
   }
   async function atualizarStatus(id) {
@@ -208,6 +217,24 @@
     return { numero, msg };
   }
   /* ---- Estoque automático: lê a tabela ckr_estoque do Supabase e sobrescreve o 4º item de cada tamanho (produtos.js vira só reserva) ---- */
+  /* Números de estoque como estão escritos no produtos.js (guardados ANTES de o Supabase sobrescrever) */
+  const ESTOQUE_ARQUIVO = new Map();
+  if (typeof PRODUTOS !== 'undefined') PRODUTOS.forEach(p => p.tamanhos.forEach(t => { if (t[2] && t[3] != null) ESTOQUE_ARQUIVO.set(String(t[2]), Number(t[3])); }));
+  /* Admin: aplica no Supabase só o que MUDOU no produtos.js desde a última sincronização (base_arquivo). Vendas não são sobrescritas. */
+  async function sincronizarEstoqueArquivo() {
+    const { data, error } = await sb.from('ckr_estoque').select('referencia,quantidade,base_arquivo');
+    if (error) throw new Error(error.message);
+    const atual = new Map(data.map(r => [r.referencia, r]));
+    const agora = new Date().toISOString(), lote = []; let alterados = 0, novos = 0;
+    ESTOQUE_ARQUIVO.forEach((q, ref) => {
+      const r = atual.get(ref);
+      if (!r) { lote.push({ referencia: ref, quantidade: q, base_arquivo: q, atualizado_em: agora }); novos++; }
+      else if (r.base_arquivo == null) { lote.push({ referencia: ref, quantidade: r.quantidade, base_arquivo: q, atualizado_em: agora }); }
+      else if (r.base_arquivo !== q) { lote.push({ referencia: ref, quantidade: q, base_arquivo: q, atualizado_em: agora }); alterados++; }
+    });
+    if (lote.length) { const { error: e2 } = await sb.from('ckr_estoque').upsert(lote, { onConflict: 'referencia' }); if (e2) throw new Error(e2.message); }
+    return { alterados, novos };
+  }
   async function carregarEstoque() {
     try {
       if (typeof PRODUTOS === 'undefined') return false;
