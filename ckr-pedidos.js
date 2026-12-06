@@ -17,13 +17,12 @@
     ['pedido_entregue', 'Pedido entregue']
   ];
   let sessao = null, ehAdmin = false, pedidoAtual = null;
-  // true quando o cliente chegou pelo link de recuperação de senha enviado por e-mail
-  let recuperando = /type=recovery/.test(location.hash + location.search);
   const $p = (id) => document.getElementById(id);
   const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dataHora = (v) => v ? new Date(v).toLocaleString('pt-BR') : '';
-  const statusNome = (s) => (STATUS.find(x => x[0] === s) || [s, s || 'Em processamento'])[1];
+  const STATUS_CANC = ['cancelado', 'Pedido cancelado'];   // fora da linha do tempo; só aparece como aviso e no seletor do admin
+  const statusNome = (s) => ([...STATUS, STATUS_CANC].find(x => x[0] === s) || [s, s || 'Em processamento'])[1];
 
   const style = document.createElement('style');
   style.textContent = `
@@ -46,9 +45,6 @@
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-fechar{font-size:24px;padding:3px 10px!important;background:#edf0f5!important;color:#16203a!important}
-  #ckrContaPainel .ckr-senha{position:relative}
-  #ckrContaPainel .ckr-senha input{padding-right:88px}
-  #ckrContaPainel .ckr-senha button.ckr-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;font-size:12px;background:#e9edf5;color:#16203a;border-radius:7px}
   @media(max-width:560px){#ckrContaPainel{padding:16px}#ckrContaPainel .ckr-linha{grid-template-columns:1fr}#ckrContaBtn{font-size:13px;padding:10px}}
   `;
   document.head.appendChild(style);
@@ -64,25 +60,6 @@
     <div id="ckrContaConteudo"></div></section>`;
   document.body.appendChild(modal);
   const conteudo = $p('ckrContaConteudo');
-  // Botão "Mostrar/Ocultar" em todo campo de senha da janela
-  function olhos() {
-    conteudo.querySelectorAll('input[type="password"]').forEach(inp => {
-      if (inp.parentElement.classList.contains('ckr-senha')) return;
-      const w = document.createElement('div'); w.className = 'ckr-senha';
-      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'ckr-olho';
-      b.textContent = 'Mostrar'; b.setAttribute('aria-label', 'Mostrar senha'); w.appendChild(b);
-    });
-  }
-  new MutationObserver(olhos).observe(conteudo, { childList: true, subtree: true });
-  conteudo.addEventListener('click', e => {
-    const b = e.target.closest('.ckr-olho'); if (!b) return;
-    const i = b.parentElement.querySelector('input'); if (!i) return;
-    const ver = i.type === 'password';
-    i.type = ver ? 'text' : 'password';
-    b.textContent = ver ? 'Ocultar' : 'Mostrar';
-    b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
-  });
   const abrir = () => { modal.classList.add('aberto'); renderConta(); };
   const fechar = () => modal.classList.remove('aberto');
   contaBtn.addEventListener('click', abrir);
@@ -95,15 +72,6 @@
     ehAdmin = !error && !!data;
   }
   async function renderConta() {
-    if (recuperando && sessao) {
-      conteudo.innerHTML = `<h3>Criar nova senha</h3><p>Digite a nova senha da sua conta.</p>
-      <label>Nova senha</label><input id="ckrNovaSenha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
-      <label>Repita a nova senha</label><input id="ckrNovaSenha2" type="password" autocomplete="new-password">
-      <div class="ckr-botoes"><button class="verde" id="ckrSalvarSenha">Salvar nova senha</button></div>
-      <div id="ckrAuthMsg" class="ckr-msg" hidden></div>`;
-      $p('ckrSalvarSenha').onclick = salvarNovaSenha;
-      return;
-    }
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
       <label>E-mail da conta (obrigatório)</label><input id="ckrEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
@@ -129,7 +97,7 @@
   async function entrar() {
     const email = $p('ckrEmail').value.trim(), password = $p('ckrSenha').value;
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return authMsg('Não foi possível entrar: ' + erroAmigavel(error.message));
+    if (error) return authMsg('Não foi possível entrar: ' + error.message);
     sessao = data.session; preencherCliente(); await renderConta();
   }
   async function cadastrar() {
@@ -139,61 +107,19 @@
     if (error) return authMsg(/rate limit/i.test(error.message) ? 'Muitos e-mails enviados em pouco tempo. Aguarde alguns minutos e tente de novo, ou finalize o pedido sem e-mail.' : 'Não foi possível criar a conta: ' + error.message);
     if (data.user && data.user.identities && data.user.identities.length === 0) return authMsg('Este e-mail já tem cadastro. Use "Entrar" ou "Esqueci a senha".');
     if (data.session) { sessao = data.session; preencherCliente(); await renderConta(); }
-    else avisoEmail(email, 'cadastro');
+    else authMsg('Cadastro iniciado! Confira seu e-mail e confirme a conta. Depois volte ao site e entre com sua senha.');
   }
   async function vincularConta() {
     const email = $p('ckrVincEmail').value.trim(), password = $p('ckrVincSenha').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) return authMsg('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');
     const { error } = await sb.auth.updateUser({ email, password });
-    if (error) authMsg('Não foi possível guardar: ' + erroAmigavel(error.message)); else avisoEmail(email, 'cadastro');
-  }
-  let _tAviso = null;
-  function avisoEmail(email, tipo) {
-    clearTimeout(_tAviso);
-    const el = $p('ckrAuthMsg'); if (!el) return;
-    const assunto = tipo === 'senha' ? 'o link para criar uma nova senha' : 'o link para confirmar sua conta';
-    el.hidden = false;
-    el.innerHTML = '📧 <b>Verifique seu e-mail!</b><br>Enviamos ' + assunto + ' para <b>' + escapeHtml(email) + '</b>.<br>Abra sua caixa de entrada e clique no link da mensagem.<div id="ckrAvisoSpam"></div>';
-    _tAviso = setTimeout(() => {
-      const a = $p('ckrAvisoSpam'); if (!a) return;
-      a.innerHTML = '<hr><b>Ainda não apareceu?</b><br>• Confira a pasta de <b>Spam / Lixo eletrônico</b> e a aba <b>Promoções</b>.<br>• Veja se o e-mail está escrito certo: <b>' + escapeHtml(email) + '</b><br>• Pode levar alguns minutos para chegar.<div class="ckr-botoes"><button type="button" class="sec" id="ckrReenviar">Reenviar e-mail</button></div>';
-      const b = $p('ckrReenviar'); if (!b) return;
-      b.onclick = async () => {
-        b.disabled = true; b.textContent = 'Enviando…';
-        const r = tipo === 'senha'
-          ? await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })
-          : await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
-        if (r.error) { b.disabled = false; b.textContent = 'Reenviar e-mail'; return authMsg(erroAmigavel(r.error.message)); }
-        b.textContent = 'E-mail reenviado. Aguarde alguns minutos.';
-        setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = 'Reenviar e-mail'; } }, 60000);
-      };
-    }, 10000);
-  }
-  function erroAmigavel(m) {
-    m = String(m || '');
-    if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos. Se esqueceu a senha, use "Esqueci a senha".';
-    if (/email not confirmed/i.test(m)) return 'Você ainda não confirmou o e-mail. Abra a mensagem que enviamos (veja também o spam) e clique no link de confirmação.';
-    if (/rate limit|too many|security purposes/i.test(m)) return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
-    if (/same password|different from the old/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
-    return m;
-  }
-  async function salvarNovaSenha() {
-    const a = $p('ckrNovaSenha').value, b = $p('ckrNovaSenha2').value;
-    if (a.length < 6) return authMsg('A senha precisa ter pelo menos 6 caracteres.');
-    if (a !== b) return authMsg('As duas senhas não são iguais.');
-    const { error } = await sb.auth.updateUser({ password: a });
-    if (error) return authMsg('Não foi possível salvar: ' + erroAmigavel(error.message));
-    recuperando = false;
-    history.replaceState(null, '', location.pathname);
-    await renderConta();
-    const lista = $p('ckrPedidosLista');
-    if (lista) lista.insertAdjacentHTML('beforebegin', '<div class="ckr-msg">Senha alterada com sucesso!</div>');
+    authMsg(error ? 'Não foi possível guardar: ' + error.message : 'Quase lá! Enviamos um link de confirmação para seu e-mail. Depois de confirmar, seus pedidos ficam na sua conta.');
   }
   async function recuperar() {
     const email = $p('ckrEmail').value.trim();
     if (!email) return authMsg('Digite seu e-mail para receber o link de recuperação.');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    if (error) authMsg(erroAmigavel(error.message)); else avisoEmail(email, 'senha');
+    authMsg(error ? error.message : 'Enviamos as instruções de recuperação para seu e-mail.');
   }
   async function sair() { await sb.auth.signOut(); sessao = null; ehAdmin = false; await renderConta(); }
   function preencherCliente() {
@@ -205,6 +131,7 @@
     Object.entries(ids).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value || ''; });
   }
   function timeline(status) {
+    if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
     const idx = Math.max(0, STATUS.findIndex(x => x[0] === status));
     return `<div class="ckr-etapas">${STATUS.map((s,i) => `<span class="ckr-etapa ${i <= idx ? 'ok' : ''}">${i+1}. ${escapeHtml(s[1])}</span>`).join('')}</div>`;
   }
@@ -231,15 +158,16 @@
     area.innerHTML = '<p>Carregando pedidos da loja…</p>';
     const { data, error } = await sb.from('pedidos').select('id,numero,nome_cliente,email_cliente,total,status,pagamento_status,tipo_entrega,created_at').order('created_at', { ascending: false }).limit(150);
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro no painel: ${escapeHtml(error.message)}</div>`; return; }
-    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${STATUS.map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
+    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
     $p('ckrVoltarMeus').onclick = renderConta;
     area.querySelectorAll('[data-salvar]').forEach(b => b.onclick = () => atualizarStatus(b.dataset.salvar));
   }
   async function atualizarStatus(id) {
     const select = conteudo.querySelector(`[data-status="${id}"]`); if (!select || !ehAdmin) return;
     const novo = select.value;
-    const { error } = await sb.from('pedidos').update({ status: novo, atualizado_em: new Date().toISOString(), pagamento_status: novo === 'pagamento_aprovado' ? 'aprovado' : undefined }).eq('id', id);
-    if (error) { alert('Não foi possível atualizar: ' + error.message); return; }
+    if (novo === 'cancelado' && !confirm('Cancelar este pedido? Se o estoque já foi baixado, as quantidades voltam para o estoque automaticamente.')) return;
+    const { error } = await sb.from('pedidos').update({ status: novo, atualizado_em: new Date().toISOString(), pagamento_status: novo === 'pagamento_aprovado' ? 'aprovado' : novo === 'cancelado' ? 'cancelado' : undefined }).eq('id', id);
+    if (error) { alert((/estoque insuficiente/i.test(error.message) ? 'APROVAÇÃO BLOQUEADA\n\n' : 'Não foi possível atualizar: ') + error.message); return; }
     const { error: histError } = await sb.from('pedido_status_historico').insert({ pedido_id: id, status: novo, descricao: statusNome(novo) });
     if (histError) { alert('Etapa atualizada, mas o histórico não foi gravado: ' + histError.message); }
     await listarTodosPedidos();
@@ -279,6 +207,29 @@
     await sb.from('ckr_clientes').upsert({ user_id:sessao.user.id, nome:F.nome.trim(), cpf:String(F.cpf || '').trim() || null, email:String(F.email || '').trim(), telefone:F.tel, endereco:endereco(''), atualizado_em:new Date().toISOString() }, { onConflict:'user_id' });
     return { numero, msg };
   }
+  /* ---- Estoque automático: lê a tabela ckr_estoque do Supabase e sobrescreve o 4º item de cada tamanho (produtos.js vira só reserva) ---- */
+  async function carregarEstoque() {
+    try {
+      if (typeof PRODUTOS === 'undefined') return false;
+      const { data, error } = await sb.from('ckr_estoque').select('referencia,quantidade');
+      if (error || !data || !data.length) return false;
+      const m = new Map(data.map(r => [r.referencia, r.quantidade]));
+      PRODUTOS.forEach(p => p.tamanhos.forEach(t => { if (m.has(t[2])) t[3] = m.get(t[2]); }));
+      return true;
+    } catch (e) { return false; }
+  }
+  async function conferirEstoqueDoCarrinho() {
+    if (!(await carregarEstoque())) return;
+    for (const c of cart) {
+      const p = PRODUTOS[c.i], t = p.tamanhos[c.k];
+      if (t[3] != null && c.q > t[3]) {
+        if (typeof estoqueAtualizado === 'function') estoqueAtualizado();
+        throw new Error(t[3] <= 0 ? p.nome + ' (' + t[0] + ') acabou de esgotar. Remova do carrinho ou fale com um consultor.' : 'Estoque insuficiente de ' + p.nome + ' (' + t[0] + '): restam ' + t[3] + ' un. Ajuste a quantidade.');
+      }
+    }
+  }
+  carregarEstoque().then(ok => { if (ok && typeof estoqueAtualizado === 'function') estoqueAtualizado(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carregarEstoque().then(ok => { if (ok && typeof estoqueAtualizado === 'function') estoqueAtualizado(); }); });
   const enviarOriginal = window.enviar;
   window.enviar = async function () {
     if (!validarPedido()) return;
@@ -289,6 +240,7 @@
         if (error) throw new Error('Não foi possível iniciar o pedido sem e-mail: ' + error.message);
         sessao = data.session;
       }
+      await conferirEstoqueDoCarrinho();
       const pedido = await gravarPedido();
       ultimaMsg = pedido.msg;
       if (janela) janela.location.href = wa(ultimaMsg);
@@ -309,10 +261,5 @@
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); });
-  sb.auth.onAuthStateChange((event, session) => {
-    sessao = session;
-    if (event === 'PASSWORD_RECOVERY') recuperando = true;
-    if (recuperando && session) modal.classList.add('aberto');
-    if (modal.classList.contains('aberto')) renderConta();
-  });
+  sb.auth.onAuthStateChange((_event, session) => { sessao = session; if (modal.classList.contains('aberto')) renderConta(); });
 })();
