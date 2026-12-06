@@ -1,0 +1,12 @@
+-- CKR Colchões: sincronizar estoque do produtos.js com a tabela ckr_estoque
+-- Execute no SQL Editor do Supabase (depois do SQL_ESTOQUE.sql). Pode rodar mais de uma vez.
+
+-- base_arquivo = número que estava no produtos.js na última sincronização.
+-- O site só aplica na tabela o que MUDOU no arquivo desde então (vendas e cancelamentos não são sobrescritos).
+alter table public.ckr_estoque add column if not exists base_arquivo integer;
+
+-- Estado atual: considera tabela e arquivo "em dia" nas linhas que ainda não têm base.
+update public.ckr_estoque set base_arquivo = quantidade where base_arquivo is null;
+
+-- Produtos novos do produtos.js (opcional: o botão de sincronizar também cadastra)
+-- insert into public.ckr_estoque (referencia, quantidade, base_arquivo) values ('REF', 1, 1) on conflict (referencia) do nothing;
