@@ -116,7 +116,7 @@ const PRODUTOS = [
     desc: "Malha com microporos e camada extra de conforto Ortopillow. Mais maciez e durabilidade.",
     dif: ["Camada Ortopillow", "Revestimento em malha", "Bordado em matelassê", "Tecnologia de microporos"],
     tamanhos: [["Solteiro 88×188", 838.37, "2026082516021804", 1], ["Casal 138×188", 1252.46, "2026100811175102", 2]] },
-  { nome: "Airtech Spring Pocket", cat: "colchao", img: "airtech-spring", desconto: 0,
+  { nome: "Airtech Spring Pocket", cat: "colchao", img: "airtech-spring",
     desc: "Molas ensacadas individualmente: sustentação para o corpo e menos transferência de movimento.",
     dif: ["Molas ensacadas individualmente", "Menos transferência de movimento", "Revestimento em malha"],
     tamanhos: [
