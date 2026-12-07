@@ -45,6 +45,9 @@
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-fechar{font-size:24px;padding:3px 10px!important;background:#edf0f5!important;color:#16203a!important}
+  #ckrContaPainel .ckr-tx{width:100%;border-collapse:collapse;margin-top:8px}
+  #ckrContaPainel .ckr-tx th{font-size:12px;text-align:left;padding:6px;color:#647086}
+  #ckrContaPainel .ckr-tx td{padding:4px 6px;border-top:1px solid #e3e7ef;font-weight:700}
   @media(max-width:560px){#ckrContaPainel{padding:16px}#ckrContaPainel .ckr-linha{grid-template-columns:1fr}#ckrContaBtn{font-size:13px;padding:10px}}
   `;
   document.head.appendChild(style);
@@ -86,11 +89,11 @@
     conteudo.innerHTML = `${anonimo
       ? '<div class="ckr-msg">Você está comprando <b>sem e-mail</b>. Seus pedidos ficam salvos neste aparelho. Para acompanhar de qualquer aparelho, crie uma conta abaixo (opcional).</div><label>E-mail</label><input id="ckrVincEmail" type="email" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="ckrVincSenha" type="password" placeholder="Mínimo de 6 caracteres"><div class="ckr-botoes"><button class="verde" id="ckrVincular">Guardar meus pedidos numa conta</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>'
       : '<div class="ckr-msg">Conectado como <b>' + escapeHtml(sessao.user.email) + '</b></div>'}
-      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
+      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
     if (anonimo) $p('ckrVincular').onclick = vincularConta;
-    if (ehAdmin) $p('ckrAdmin').onclick = listarTodosPedidos;
+    if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; }
     await listarPedidos();
   }
   function authMsg(msg) { const el = $p('ckrAuthMsg'); if (el) { el.hidden = false; el.textContent = msg; } }
@@ -245,6 +248,94 @@
       return true;
     } catch (e) { return false; }
   }
+  /* ---- Taxas do cartão: lê a tabela ckr_taxas (parcelas, vm, ae). Se falhar ou estiver vazia/inválida, o site segue com as taxas escritas no index.html ---- */
+  let taxasJson = null;
+  async function carregarTaxas() {
+    try {
+      if (typeof TAXAS === 'undefined' || typeof taxasAtualizadas !== 'function') return false;
+      if (taxasJson === null) taxasJson = JSON.stringify([TAXAS.vm, TAXAS.ae, MODO_TAXA]);
+      const [rt, rc] = await Promise.all([
+        sb.from('ckr_taxas').select('parcelas,vm,ae').order('parcelas'),
+        sb.from('ckr_config').select('valor').eq('chave', 'modo_taxa').maybeSingle()
+      ]);
+      const { data, error } = rt;
+      if (error || !data || !data.length) return false;
+      // o site usa a posição na lista: exige parcelas 1..N sem buracos e taxas entre 0 e 99,99
+      for (let i = 0; i < data.length; i++) {
+        const r = data[i], a = Number(r.vm), b = Number(r.ae);
+        if (r.parcelas !== i + 1 || !(a >= 0 && a < 100) || !(b >= 0 && b < 100)) return false;
+      }
+      const vm = data.map(r => Number(r.vm)), ae = data.map(r => Number(r.ae));
+      const mv = (rc && !rc.error && rc.data) ? rc.data.valor : null;
+      const modo = (mv === 'dividir' || mv === 'somar') ? mv : MODO_TAXA;   // sem config: mantém o que o site já usa
+      const json = JSON.stringify([vm, ae, modo]);
+      if (json === taxasJson) return false;   // nada mudou
+      taxasJson = json;
+      taxasAtualizadas(vm, ae, modo);
+      return true;
+    } catch (e) { return false; }
+  }
+  carregarTaxas();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carregarTaxas(); });
+
+  /* Admin: editar a tabela de taxas (Painel > Taxas do cartão). A quantidade de parcelas = quantidade de linhas. */
+  async function editarTaxas() {
+    const area = $p('ckrPedidosLista'); if (!ehAdmin || !area) return;
+    area.innerHTML = '<p>Carregando taxas…</p>';
+    const { data, error } = await sb.from('ckr_taxas').select('parcelas,vm,ae').order('parcelas');
+    if (error) { area.innerHTML = `<div class="ckr-msg">Erro ao ler as taxas: ${escapeHtml(error.message)}\n\nConfira se o SQL_TAXAS.txt foi executado no Supabase.</div>`; return; }
+    let linhas = (data && data.length) ? data.map(r => [Number(r.vm), Number(r.ae)]) : TAXAS.vm.map((x, i) => [x, TAXAS.ae[i]]);
+    const rcfg = await sb.from('ckr_config').select('valor').eq('chave', 'modo_taxa').maybeSingle();
+    let modo = (rcfg.data && (rcfg.data.valor === 'dividir' || rcfg.data.valor === 'somar')) ? rcfg.data.valor : MODO_TAXA;
+    const virg = (x) => String(x).replace('.', ',');
+    const num = (x) => Math.round(parseFloat(String(x).replace(',', '.')) * 100) / 100;
+    const msg = (t) => { const el = $p('ckrTxMsg'); if (el) { el.hidden = false; el.textContent = t; } };
+    const desenha = () => {
+      area.innerHTML = `<h3>Taxas do cartão de crédito</h3>
+        <div class="ckr-msg">Taxa total (%) para cada número de parcelas. Para mudar a quantidade de parcelas, adicione ou remova linhas no final da tabela (o site mostra "até Nx" conforme o número de linhas).</div>
+        <label for="ckrTxModo">Como a taxa é aplicada no preço</label>
+        <select id="ckrTxModo"><option value="dividir"${modo === 'dividir' ? ' selected' : ''}>Dividir: valor ÷ (1 − taxa). Você recebe exatamente o valor do produto depois da taxa</option><option value="somar"${modo === 'somar' ? ' selected' : ''}>Somar: valor × (1 + taxa)</option></select>
+        <div id="ckrTxEx" class="ckr-msg"></div>
+        <table class="ckr-tx"><thead><tr><th>Parcelas</th><th>Visa / Mastercard (%)</th><th>Amex / Elo (%)</th></tr></thead><tbody>
+        ${linhas.map((l, i) => `<tr><td>${i + 1}x</td><td><input inputmode="decimal" data-i="${i}" data-b="0" value="${virg(l[0])}"></td><td><input inputmode="decimal" data-i="${i}" data-b="1" value="${virg(l[1])}"></td></tr>`).join('')}
+        </tbody></table>
+        <div class="ckr-botoes"><button class="sec" id="ckrTxMais">+ Adicionar parcela</button><button class="sec" id="ckrTxMenos">− Remover última</button><button class="verde" id="ckrTxSalvar">Salvar taxas</button><button class="sec" id="ckrTxVoltar">Voltar</button></div>
+        <div id="ckrTxMsg" class="ckr-msg" hidden></div>`;
+      area.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { linhas[+inp.dataset.i][+inp.dataset.b] = inp.value; atualizaEx(); });
+      const atualizaEx = () => {
+        const x = num(linhas[0] ? linhas[0][0] : NaN) / 100, el = $p('ckrTxEx');
+        if (!el) return;
+        if (!(x >= 0 && x < 1)) { el.textContent = ''; return; }
+        const tot = Math.round((modo === 'somar' ? 1000 * (1 + x) : 1000 / (1 - x)) * 100) / 100;
+        el.textContent = 'Exemplo: produto de ' + dinheiro(1000) + ' em 1x no cartão (Visa/Master) → cliente paga ' + dinheiro(tot) + '.';
+      };
+      $p('ckrTxModo').onchange = (ev) => { modo = ev.target.value; atualizaEx(); };
+      atualizaEx();
+      $p('ckrTxMais').onclick = () => { if (linhas.length >= 60) return msg('O máximo é 60 parcelas.'); linhas.push(linhas.length ? linhas[linhas.length - 1].slice() : [0, 0]); desenha(); };
+      $p('ckrTxMenos').onclick = () => { if (linhas.length <= 1) return msg('Deixe pelo menos 1 parcela.'); linhas.pop(); desenha(); };
+      $p('ckrTxVoltar').onclick = renderConta;
+      $p('ckrTxSalvar').onclick = async (ev) => {
+        const vals = linhas.map(l => [num(l[0]), num(l[1])]);
+        if (vals.some(v => !(v[0] >= 0 && v[0] < 100) || !(v[1] >= 0 && v[1] < 100))) return msg('Taxa inválida. Use números de 0 a 99,99 (ex.: 4,45).');
+        const b = ev.target; b.disabled = true; b.textContent = 'Salvando…';
+        try {
+          const agora = new Date().toISOString();
+          const lote = vals.map((v, i) => ({ parcelas: i + 1, vm: v[0], ae: v[1], atualizado_em: agora }));
+          const rc = await sb.from('ckr_config').upsert({ chave: 'modo_taxa', valor: modo, atualizado_em: agora }, { onConflict: 'chave' });
+          if (rc.error) throw new Error(rc.error.message + ' (rode de novo o SQL_TAXAS.txt no Supabase)');
+          const r1 = await sb.from('ckr_taxas').upsert(lote, { onConflict: 'parcelas' });
+          if (r1.error) throw new Error(r1.error.message);
+          const r2 = await sb.from('ckr_taxas').delete().gt('parcelas', vals.length);
+          if (r2.error) throw new Error(r2.error.message);
+          await carregarTaxas();
+          linhas = vals;
+          msg('Taxas salvas. O site já está usando os novos valores (' + vals.length + ' parcelas).');
+        } catch (e) { msg('Não foi possível salvar: ' + e.message); }
+        b.disabled = false; b.textContent = 'Salvar taxas';
+      };
+    };
+    desenha();
+  }
   async function conferirEstoqueDoCarrinho() {
     if (!(await carregarEstoque())) return;
     for (const c of cart) {
@@ -267,6 +358,7 @@
         if (error) throw new Error('Não foi possível iniciar o pedido sem e-mail: ' + error.message);
         sessao = data.session;
       }
+      if (pay === 'credito' && await carregarTaxas()) throw new Error('As taxas do cartão foram atualizadas agora. Confira o novo valor do parcelamento na tela e envie o pedido de novo.');
       await conferirEstoqueDoCarrinho();
       const pedido = await gravarPedido();
       ultimaMsg = pedido.msg;
