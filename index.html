@@ -459,8 +459,19 @@ function trocar(btn,seletor){const box=btn.closest(seletor);const img=box.queryS
 const off=p=>descP(p)?`<span class="off">-${descP(p)}%</span>`:"";
 /* Pagamento: lê as configurações do produtos.js (com valores padrão se faltarem) */
 /* Taxas do cartão de crédito (%), de 1x até 21x. Já somam venda + antecipação. */
-const TAXAS={vm:[4.05,4.45,4.45,4.45,4.45,4.45,4.65,4.65,4.65,4.95,4.95,6.24,8.18,8.98,9.78,10.58,11.38,12.38,13.18,13.98,14.78]};
+const TAXAS={vm:[4.05,4.45,4.45,4.45,4.45,4.45,4.65,4.65,4.65,4.65,4.95,6.24,8.18,8.98,9.78,10.58,11.38,12.38,13.18,13.98,14.78]};
 TAXAS.ae=TAXAS.vm.map(x=>Math.round((x+1.5)*100)/100);   // Amex/Elo = Visa/Master + 1,50 ponto
+/* Antecipação (opcional): repassa ao cliente o custo de ANTECIPAR todas as parcelas da venda (taxa ao mês da Blu).
+   Liga/desliga e taxa: Painel CKR > Taxas do cartão (tabela ckr_config). TAXAS_BASE = taxa única da Blu; TAXAS = taxa efetiva usada nos preços. */
+const TAXAS_BASE={vm:TAXAS.vm.slice(),ae:TAXAS.ae.slice()};
+let ANTEC={on:false,am:2.19};
+const prazoMedioDias=n=>n<=10?15*(n+1):165;   // parcelas a cada 30 dias; acima de 10x a Blu traz as parcelas para o prazo médio de uma venda em 10x (~165 dias)
+function taxaEfetiva(base,n){   // base e retorno em %
+  if(!ANTEC.on)return base;
+  const ca=Math.min(ANTEC.am/100*(prazoMedioDias(n)/30),0.95);   // desconto da antecipação (juros simples, pro rata)
+  return Math.round((1-(1-base/100)*(1-ca))*10000)/100;
+}
+function recalcTaxas(){["vm","ae"].forEach(b=>{TAXAS[b]=TAXAS_BASE[b].map((x,i)=>taxaEfetiva(x,i+1))});}
 const BANDEIRAS={vm:"Visa / Mastercard",ae:"Amex / Elo"};
 /* "dividir" = valor ÷ (1 − taxa): você recebe exatamente o valor do produto depois da taxa
    "somar"   = valor × (1 + taxa) */
@@ -473,8 +484,8 @@ $("parc").textContent=PARC;
 $("parcN").textContent=PARC+"x";
 $("minE").textContent=MINTXT;
 /* Chamada pelo ckr-pedidos.js quando as taxas do Supabase (tabela ckr_taxas) chegam ou mudam: troca TAXAS/PARC e refaz a tela */
-function taxasAtualizadas(vm,ae,modo){
-  TAXAS.vm=vm;TAXAS.ae=ae;PARC=vm.length;if(modo==="dividir"||modo==="somar")MODO_TAXA=modo;
+function taxasAtualizadas(vm,ae,modo,antec){
+  TAXAS_BASE.vm=vm;TAXAS_BASE.ae=ae;if(antec)ANTEC={on:!!antec.on,am:antec.am};recalcTaxas();PARC=vm.length;if(modo==="dividir"||modo==="somar")MODO_TAXA=modo;
   $("parc").textContent=PARC;$("parcN").textContent=PARC+"x";
   const pc=document.querySelector(".parcirc");if(pc)pc.setAttribute("aria-label","Parcelamento em até "+PARC+" vezes nos cartões");
   if(parcelas>PARC)parcelas=PARC;
