@@ -1,0 +1,79 @@
+-- CKR Colchões: tabela de taxas do cartão de crédito (editável pelo Painel CKR > Taxas do cartão)
+-- Execute no SQL Editor do Supabase, DEPOIS do SQL_SUPABASE_PEDIDOS.txt. Pode rodar mais de uma vez.
+
+-- 1) Uma linha por número de parcelas: vm = Visa/Mastercard, ae = Amex/Elo (taxa total em %).
+--    A quantidade de linhas = quantidade máxima de parcelas mostrada no site (use 1, 2, 3... sem pular número).
+create table if not exists public.ckr_taxas (
+  parcelas integer primary key check (parcelas between 1 and 60),
+  vm numeric(5,2) not null check (vm >= 0 and vm < 100),
+  ae numeric(5,2) not null check (ae >= 0 and ae < 100),
+  atualizado_em timestamptz not null default now()
+);
+
+alter table public.ckr_taxas enable row level security;
+
+-- O site (visitantes) pode LER as taxas; só administrador altera.
+drop policy if exists "todos leem taxas" on public.ckr_taxas;
+create policy "todos leem taxas" on public.ckr_taxas
+for select to anon, authenticated using (true);
+
+drop policy if exists "admin altera taxas" on public.ckr_taxas;
+create policy "admin altera taxas" on public.ckr_taxas
+for all to authenticated using (public.ckr_pedidos_e_admin()) with check (public.ckr_pedidos_e_admin());
+
+grant select on public.ckr_taxas to anon, authenticated;
+grant insert, update, delete on public.ckr_taxas to authenticated;
+
+-- 2) Taxas iniciais = as que hoje estão no index.html (Amex/Elo = Visa/Master + 1,50).
+--    on conflict do nothing: se rodar de novo, NÃO sobrescreve o que você já editou no painel.
+insert into public.ckr_taxas (parcelas, vm, ae) values
+  (1, 4.05, 5.55),
+  (2, 4.45, 5.95),
+  (3, 4.45, 5.95),
+  (4, 4.45, 5.95),
+  (5, 4.45, 5.95),
+  (6, 4.45, 5.95),
+  (7, 4.65, 6.15),
+  (8, 4.65, 6.15),
+  (9, 4.65, 6.15),
+  (10, 4.95, 6.45),
+  (11, 4.95, 6.45),
+  (12, 6.24, 7.74),
+  (13, 8.18, 9.68),
+  (14, 8.98, 10.48),
+  (15, 9.78, 11.28),
+  (16, 10.58, 12.08),
+  (17, 11.38, 12.88),
+  (18, 12.38, 13.88),
+  (19, 13.18, 14.68),
+  (20, 13.98, 15.48),
+  (21, 14.78, 16.28)
+on conflict (parcelas) do nothing;
+
+-- Para mudar à mão: Supabase > Table Editor > ckr_taxas
+-- ou:  update public.ckr_taxas set vm = 4.50, ae = 6.00 where parcelas = 1;
+
+-- 3) Configuração: como a taxa é aplicada no preço ('dividir' = valor ÷ (1 − taxa) | 'somar' = valor × (1 + taxa)).
+--    Editável no Painel CKR > Taxas do cartão.
+create table if not exists public.ckr_config (
+  chave text primary key,
+  valor text not null,
+  atualizado_em timestamptz not null default now(),
+  check (chave <> 'modo_taxa' or valor in ('dividir','somar'))
+);
+
+alter table public.ckr_config enable row level security;
+
+drop policy if exists "todos leem config" on public.ckr_config;
+create policy "todos leem config" on public.ckr_config
+for select to anon, authenticated using (true);
+
+drop policy if exists "admin altera config" on public.ckr_config;
+create policy "admin altera config" on public.ckr_config
+for all to authenticated using (public.ckr_pedidos_e_admin()) with check (public.ckr_pedidos_e_admin());
+
+grant select on public.ckr_config to anon, authenticated;
+grant insert, update, delete on public.ckr_config to authenticated;
+
+insert into public.ckr_config (chave, valor) values ('modo_taxa', 'dividir')
+on conflict (chave) do nothing;
