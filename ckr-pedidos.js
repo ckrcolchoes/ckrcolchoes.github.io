@@ -253,10 +253,10 @@
   async function carregarTaxas() {
     try {
       if (typeof TAXAS === 'undefined' || typeof taxasAtualizadas !== 'function') return false;
-      if (taxasJson === null) taxasJson = JSON.stringify([TAXAS.vm, TAXAS.ae, MODO_TAXA]);
+      if (taxasJson === null) taxasJson = JSON.stringify([TAXAS_BASE.vm, TAXAS_BASE.ae, MODO_TAXA, ANTEC]);
       const [rt, rc] = await Promise.all([
         sb.from('ckr_taxas').select('parcelas,vm,ae').order('parcelas'),
-        sb.from('ckr_config').select('valor').eq('chave', 'modo_taxa').maybeSingle()
+        sb.from('ckr_config').select('chave,valor').in('chave', ['modo_taxa', 'antecipacao_ativa', 'antecipacao_am'])
       ]);
       const { data, error } = rt;
       if (error || !data || !data.length) return false;
@@ -266,12 +266,14 @@
         if (r.parcelas !== i + 1 || !(a >= 0 && a < 100) || !(b >= 0 && b < 100)) return false;
       }
       const vm = data.map(r => Number(r.vm)), ae = data.map(r => Number(r.ae));
-      const mv = (rc && !rc.error && rc.data) ? rc.data.valor : null;
-      const modo = (mv === 'dividir' || mv === 'somar') ? mv : MODO_TAXA;   // sem config: mantém o que o site já usa
-      const json = JSON.stringify([vm, ae, modo]);
+      const cfg = {}; ((rc && !rc.error && rc.data) || []).forEach(r => cfg[r.chave] = r.valor);
+      const modo = (cfg.modo_taxa === 'dividir' || cfg.modo_taxa === 'somar') ? cfg.modo_taxa : MODO_TAXA;   // sem config: mantém o que o site já usa
+      const amN = parseFloat(cfg.antecipacao_am);
+      const antec = { on: cfg.antecipacao_ativa ? cfg.antecipacao_ativa === 'sim' : ANTEC.on, am: (amN >= 0 && amN <= 10) ? amN : ANTEC.am };
+      const json = JSON.stringify([vm, ae, modo, antec]);
       if (json === taxasJson) return false;   // nada mudou
       taxasJson = json;
-      taxasAtualizadas(vm, ae, modo);
+      taxasAtualizadas(vm, ae, modo, antec);
       return true;
     } catch (e) { return false; }
   }
@@ -285,8 +287,11 @@
     const { data, error } = await sb.from('ckr_taxas').select('parcelas,vm,ae').order('parcelas');
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro ao ler as taxas: ${escapeHtml(error.message)}\n\nConfira se o SQL_TAXAS.txt foi executado no Supabase.</div>`; return; }
     let linhas = (data && data.length) ? data.map(r => [Number(r.vm), Number(r.ae)]) : TAXAS.vm.map((x, i) => [x, TAXAS.ae[i]]);
-    const rcfg = await sb.from('ckr_config').select('valor').eq('chave', 'modo_taxa').maybeSingle();
-    let modo = (rcfg.data && (rcfg.data.valor === 'dividir' || rcfg.data.valor === 'somar')) ? rcfg.data.valor : MODO_TAXA;
+    const rcfg = await sb.from('ckr_config').select('chave,valor').in('chave', ['modo_taxa', 'antecipacao_ativa', 'antecipacao_am']);
+    const cfg = {}; ((rcfg && rcfg.data) || []).forEach(r => cfg[r.chave] = r.valor);
+    let modo = (cfg.modo_taxa === 'dividir' || cfg.modo_taxa === 'somar') ? cfg.modo_taxa : MODO_TAXA;
+    let antOn = cfg.antecipacao_ativa ? cfg.antecipacao_ativa === 'sim' : ANTEC.on;
+    let antAm = cfg.antecipacao_am ? String(cfg.antecipacao_am) : String(ANTEC.am);
     const virg = (x) => String(x).replace('.', ',');
     const num = (x) => Math.round(parseFloat(String(x).replace(',', '.')) * 100) / 100;
     const msg = (t) => { const el = $p('ckrTxMsg'); if (el) { el.hidden = false; el.textContent = t; } };
@@ -295,33 +300,52 @@
         <div class="ckr-msg">Taxa total (%) para cada número de parcelas. Para mudar a quantidade de parcelas, adicione ou remova linhas no final da tabela (o site mostra "até Nx" conforme o número de linhas).</div>
         <label for="ckrTxModo">Como a taxa é aplicada no preço</label>
         <select id="ckrTxModo"><option value="dividir"${modo === 'dividir' ? ' selected' : ''}>Dividir: valor ÷ (1 − taxa). Você recebe exatamente o valor do produto depois da taxa</option><option value="somar"${modo === 'somar' ? ' selected' : ''}>Somar: valor × (1 + taxa)</option></select>
+        <label for="ckrTxAnt">Cobrar a antecipação do cliente</label>
+        <select id="ckrTxAnt"><option value="nao"${!antOn ? ' selected' : ''}>Não: o cliente paga só a taxa única</option><option value="sim"${antOn ? ' selected' : ''}>Sim: somar ao preço o custo de antecipar todas as parcelas</option></select>
+        <label for="ckrTxAm">Taxa de antecipação (% ao mês)</label>
+        <input id="ckrTxAm" inputmode="decimal" value="${virg(antAm)}">
         <div id="ckrTxEx" class="ckr-msg"></div>
-        <table class="ckr-tx"><thead><tr><th>Parcelas</th><th>Visa / Mastercard (%)</th><th>Amex / Elo (%)</th></tr></thead><tbody>
-        ${linhas.map((l, i) => `<tr><td>${i + 1}x</td><td><input inputmode="decimal" data-i="${i}" data-b="0" value="${virg(l[0])}"></td><td><input inputmode="decimal" data-i="${i}" data-b="1" value="${virg(l[1])}"></td></tr>`).join('')}
-        </tbody></table>
+        <div style="overflow-x:auto"><table class="ckr-tx"><thead><tr><th>Parcelas</th><th>Visa / Mastercard (%)</th><th>Amex / Elo (%)</th><th>Cliente paga VM (%)</th><th>Cliente paga AE (%)</th></tr></thead><tbody>
+        ${linhas.map((l, i) => `<tr><td>${i + 1}x</td><td><input inputmode="decimal" data-i="${i}" data-b="0" value="${virg(l[0])}"></td><td><input inputmode="decimal" data-i="${i}" data-b="1" value="${virg(l[1])}"></td><td class="ckr-ef" data-ef="${i}-0"></td><td class="ckr-ef" data-ef="${i}-1"></td></tr>`).join('')}
+        </tbody></table></div>
         <div class="ckr-botoes"><button class="sec" id="ckrTxMais">+ Adicionar parcela</button><button class="sec" id="ckrTxMenos">− Remover última</button><button class="verde" id="ckrTxSalvar">Salvar taxas</button><button class="sec" id="ckrTxVoltar">Voltar</button></div>
         <div id="ckrTxMsg" class="ckr-msg" hidden></div>`;
-      area.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { linhas[+inp.dataset.i][+inp.dataset.b] = inp.value; atualizaEx(); });
+      area.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { linhas[+inp.dataset.i][+inp.dataset.b] = inp.value; atualizaEx(); atualizaEf(); });
       const atualizaEx = () => {
-        const x = num(linhas[0] ? linhas[0][0] : NaN) / 100, el = $p('ckrTxEx');
+        const b0 = num(linhas[0] ? linhas[0][0] : NaN), x = (b0 >= 0 && b0 < 100 ? efet(b0, 1) : NaN) / 100, el = $p('ckrTxEx');
         if (!el) return;
         if (!(x >= 0 && x < 1)) { el.textContent = ''; return; }
         const tot = Math.round((modo === 'somar' ? 1000 * (1 + x) : 1000 / (1 - x)) * 100) / 100;
         el.textContent = 'Exemplo: produto de ' + dinheiro(1000) + ' em 1x no cartão (Visa/Master) → cliente paga ' + dinheiro(tot) + '.';
       };
       $p('ckrTxModo').onchange = (ev) => { modo = ev.target.value; atualizaEx(); };
-      atualizaEx();
+      // taxa efetiva = taxa única + custo de antecipar todas as parcelas (juros simples ao mês, pro rata), igual ao cálculo do site
+      const efet = (base, n) => {
+        if (!antOn) return base;
+        const am = parseFloat(String(antAm).replace(',', '.')); if (!(am >= 0 && am <= 10)) return base;
+        const ca = Math.min(am / 100 * ((n <= 10 ? 15 * (n + 1) : 165) / 30), 0.95);
+        return Math.round((1 - (1 - base / 100) * (1 - ca)) * 10000) / 100;
+      };
+      const atualizaEf = () => linhas.forEach((l, i) => [0, 1].forEach(b => {
+        const el = area.querySelector(`[data-ef="${i}-${b}"]`), v = num(l[b]);
+        if (el) el.textContent = (v >= 0 && v < 100) ? virg(efet(v, i + 1).toFixed(2)) : '—';
+      }));
+      $p('ckrTxAnt').onchange = (ev) => { antOn = ev.target.value === 'sim'; atualizaEf(); atualizaEx(); };
+      $p('ckrTxAm').oninput = (ev) => { antAm = ev.target.value; atualizaEf(); atualizaEx(); };
+      atualizaEf(); atualizaEx();
       $p('ckrTxMais').onclick = () => { if (linhas.length >= 60) return msg('O máximo é 60 parcelas.'); linhas.push(linhas.length ? linhas[linhas.length - 1].slice() : [0, 0]); desenha(); };
       $p('ckrTxMenos').onclick = () => { if (linhas.length <= 1) return msg('Deixe pelo menos 1 parcela.'); linhas.pop(); desenha(); };
       $p('ckrTxVoltar').onclick = renderConta;
       $p('ckrTxSalvar').onclick = async (ev) => {
         const vals = linhas.map(l => [num(l[0]), num(l[1])]);
         if (vals.some(v => !(v[0] >= 0 && v[0] < 100) || !(v[1] >= 0 && v[1] < 100))) return msg('Taxa inválida. Use números de 0 a 99,99 (ex.: 4,45).');
+        const am = parseFloat(String(antAm).replace(',', '.'));
+        if (!(am >= 0 && am <= 10)) return msg('Taxa de antecipação inválida. Use um número de 0 a 10 (ex.: 2,19).');
         const b = ev.target; b.disabled = true; b.textContent = 'Salvando…';
         try {
           const agora = new Date().toISOString();
           const lote = vals.map((v, i) => ({ parcelas: i + 1, vm: v[0], ae: v[1], atualizado_em: agora }));
-          const rc = await sb.from('ckr_config').upsert({ chave: 'modo_taxa', valor: modo, atualizado_em: agora }, { onConflict: 'chave' });
+          const rc = await sb.from('ckr_config').upsert([{ chave: 'modo_taxa', valor: modo, atualizado_em: agora }, { chave: 'antecipacao_ativa', valor: antOn ? 'sim' : 'nao', atualizado_em: agora }, { chave: 'antecipacao_am', valor: String(am), atualizado_em: agora }], { onConflict: 'chave' });
           if (rc.error) throw new Error(rc.error.message + ' (rode de novo o SQL_TAXAS.txt no Supabase)');
           const r1 = await sb.from('ckr_taxas').upsert(lote, { onConflict: 'parcelas' });
           if (r1.error) throw new Error(r1.error.message);
