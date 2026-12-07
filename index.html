@@ -464,14 +464,24 @@ TAXAS.ae=TAXAS.vm.map(x=>Math.round((x+1.5)*100)/100);   // Amex/Elo = Visa/Mast
 const BANDEIRAS={vm:"Visa / Mastercard",ae:"Amex / Elo"};
 /* "dividir" = valor ÷ (1 − taxa): você recebe exatamente o valor do produto depois da taxa
    "somar"   = valor × (1 + taxa) */
-const MODO_TAXA="dividir";
-const PARC=TAXAS.vm.length;   // 21
+let MODO_TAXA="dividir";   // o Painel CKR > Taxas do cartão (tabela ckr_config) troca este valor
+let PARC=TAXAS.vm.length;   // 21 (a tabela ckr_taxas do Supabase, via ckr-pedidos.js, troca TAXAS e PARC)
 const totalCartao=(t,n,b)=>{const x=TAXAS[b][n-1]/100;return Math.round((MODO_TAXA=="somar"?t*(1+x):t/(1-x))*100)/100};
 // Mostra valores de referência para as duas famílias de bandeiras, sem confundir taxas.
 const resumoUltimaParcela=t=>`Em até ${PARC}x no cartão: Visa/Mastercard ${R(totalCartao(t,PARC,"vm")/PARC)} por parcela · Amex/Elo ${R(totalCartao(t,PARC,"ae")/PARC)} por parcela. O valor exato depende da bandeira e do número de parcelas escolhido.`;
 $("parc").textContent=PARC;
 $("parcN").textContent=PARC+"x";
 $("minE").textContent=MINTXT;
+/* Chamada pelo ckr-pedidos.js quando as taxas do Supabase (tabela ckr_taxas) chegam ou mudam: troca TAXAS/PARC e refaz a tela */
+function taxasAtualizadas(vm,ae,modo){
+  TAXAS.vm=vm;TAXAS.ae=ae;PARC=vm.length;if(modo==="dividir"||modo==="somar")MODO_TAXA=modo;
+  $("parc").textContent=PARC;$("parcN").textContent=PARC+"x";
+  const pc=document.querySelector(".parcirc");if(pc)pc.setAttribute("aria-label","Parcelamento em até "+PARC+" vezes nos cartões");
+  if(parcelas>PARC)parcelas=PARC;
+  estoqueAtualizado();   // refaz banner e catálogo (preços "ou até Nx")
+  if($("pmod").classList.contains("on"))desenhaParc();
+  desenhar();
+}
 const PIXD=(typeof DESCONTO_PIX!=="undefined"&&DESCONTO_PIX>0)?DESCONTO_PIX:0;   // 0 = sem desconto no Pix
 const pixv=v=>Math.round(v*(100-PIXD))/100;
 /* Estoque: 0 = esgotado | null = não informado (sem limite) */
