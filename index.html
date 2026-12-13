@@ -394,6 +394,20 @@ body.comrel section{scroll-margin-top:170px}
 .brinde em{font-style:normal;font-size:12px;opacity:.9}
 .tl.instlnk{background:var(--gold);color:#1a1200;padding:3px 12px;border-radius:99px;font-weight:800}
 @media(max-width:620px){.top{padding:8px 10px;font-size:12px}.topmsg{display:block;width:100%}.tnav{width:100%;justify-content:space-between}.tl{font-size:12px}}
+/* FIM DA PÁGINA NO CELULAR: endereço e telefone mais perto do mapa e telinhas (brinde / D-20) mais baixas */
+@media(max-width:620px){
+  .loja{padding:26px 16px 18px}
+  .loja .in{gap:14px;align-items:start}
+  .loja .in h2{font-size:26px!important}
+  .loja .in p{margin:6px 0!important}
+  .loja iframe{height:250px}
+  footer{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .brinde,.ofmini{left:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .brinde .mb{padding:6px 10px 6px 8px}.brinde .ic{font-size:24px}.brinde b{font-size:13px}.brinde em{font-size:11px}
+  .ofmini .mb{padding:5px 10px 5px 6px}.ofmini img{width:44px;height:44px}.ofmini b{font-size:13px}.ofmini em{font-size:15px}
+  .fab{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .inst{bottom:78px}
+}
 </style>
 </head>
 <body>
@@ -476,7 +490,6 @@ body.comrel section{scroll-margin-top:170px}
     <p style="margin:12px 0" id="end"></p>
     <p style="margin-bottom:12px" id="tel2"></p>
     <p class="hor"><b>Horário:</b><br>Segunda a Sexta: 8h às 18h<br>Sábado: 8h às 14h</p>
-    <a class="btn" id="wa-loja" target="_blank" rel="noopener">Falar no WhatsApp</a>
   </div>
   <iframe id="mapa" title="Mapa da loja CKR Colchões" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
 </div></div>
@@ -597,7 +610,7 @@ $("pct").textContent=DESCONTO+"%";
   if(t.neve)h+=`<div class="neve">${Array.from({length:30},()=>{const s=3+Math.random()*4;return `<b style="left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*10}s"></b>`}).join("")}</div>`;
   box.insertAdjacentHTML("afterbegin",h);
 })();
-["wa-top","wa-fab","wa-loja"].forEach(i=>$(i).href=wa("Olá! Vim pelo site da CKR Colchões."));
+["wa-top","wa-fab"].forEach(i=>$(i).href=wa("Olá! Vim pelo site da CKR Colchões."));
 /* Dúvidas pelo WhatsApp: antes, durante e depois da compra */
 $("wa-d1").href=wa("Olá! Estou vendo o site da CKR Colchões e tenho uma dúvida antes de comprar.");
 $("wa-d2").href=wa("Olá! Estou fazendo um pedido pelo site da CKR Colchões e preciso de ajuda.");
