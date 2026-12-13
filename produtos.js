@@ -35,7 +35,7 @@ const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, o
 const BANNER_SEGUNDOS = 3;
 
 // ------------------------------------------------------------
-//  OFERTA EM DESTAQUE (popup ao abrir o site + mini no canto)
+//  OFERTA EM DESTAQUE (janelinha pequena embaixo; clicando nela abre a oferta completa)
 //  produto: nome EXATO do produto na lista abaixo
 //  mini*: tempos em segundos
 // ------------------------------------------------------------
@@ -47,8 +47,8 @@ const OFERTA = {
   condicao: "Válido até 24/12",                // texto extra opcional (ex.: "Válido até domingo")
   ate: "2026-12-24T18:00:00-03:00",                     // fim da oferta em destaque. Ex.: "2026-11-27T23:59:00-03:00". "" = sem prazo
   rodape: "Enquanto durar o estoque · Entrega grátis em Fortaleza acima de R$ 500",
-  umaVezPorSessao: true,       // false = o popup grande abre em toda visita/recarga
-  miniInicio: 8,               // depois de fechar o popup, o mini aparece após X s
+  umaVezPorSessao: true,       // (não usado: o popup grande não abre mais sozinho)
+  miniInicio: 5,               // a janelinha da oferta aparece embaixo após X s da abertura do site
   miniDuracao: 12,             // o mini fica X s na tela
   miniIntervalo: 30,           // pausa de X s até o mini voltar
   miniVezes: 4                 // quantas vezes o mini aparece; depois some de vez
