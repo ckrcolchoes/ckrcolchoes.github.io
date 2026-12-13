@@ -346,11 +346,57 @@ body.comrel section{scroll-margin-top:170px}
   #relogio .rg small{font-size:8px;letter-spacing:.08em}
   #relogio .rdp{font-size:18px}
 }
+/* Barra de topo: conta, pedidos, rastreio, atendimento */
+.top{align-items:center}
+.tnav{display:flex;gap:2px 14px;flex-wrap:wrap;align-items:center}
+.tl{background:none;border:0;color:#fff;font:inherit;font-size:13px;cursor:pointer;padding:4px 2px;white-space:nowrap}
+.tl:hover,.tl[aria-expanded="true"]{color:var(--gold)}
+.tl u{text-underline-offset:3px;color:var(--sky)}
+.tpanel{position:fixed;z-index:60;width:min(340px,calc(100vw - 16px));background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 14px 40px #0006;border:1px solid #8884;padding:16px;display:grid;gap:9px}
+.tpanel[hidden]{display:none}
+.tpanel p{font-size:13px;color:var(--muted);margin:0}
+.tpanel input{width:100%;padding:11px;border:1px solid #8886;border-radius:9px;font:inherit;background:var(--bg);color:var(--ink)}
+.tpanel .al{color:var(--ink);text-decoration:none;font-weight:600;padding:6px 0;border-top:1px solid #8883}
+.tpanel .btn{width:100%}
+#rOut:empty{display:none}
+#rOut .rm{font-size:13px;padding:10px;border-radius:9px;background:#edf3ff;color:#16203a}
+#rOut .re{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#rOut .re span{font-size:11px;padding:6px 9px;border-radius:30px;background:#e4e8f0;color:#647086}
+#rOut .re span.ok{background:#dff5e7;color:#126b36;font-weight:800}
+#ckrContaBtn{display:none}
+.tl.instlnk{background:var(--gold);color:#1a1200;padding:3px 12px;border-radius:99px;font-weight:800}
+@media(max-width:620px){.top{padding:8px 10px;font-size:12px}.topmsg{display:block;width:100%}.tnav{width:100%;justify-content:space-between}.tl{font-size:12px}}
 </style>
 </head>
 <body>
 <div id="relogio" hidden role="timer" aria-live="off"></div>
-<div class="top"><span>🚚 Entrega grátis em Fortaleza em compras acima de <span id="minE"></span> · Parcele em até <span id="parc">21</span>x no cartão</span><span><button type="button" id="instTop" class="instlnk" hidden>📲 Instalar app</button><span id="tel"></span></span></div>
+<div class="top">
+  <span class="topmsg">🚚 Entrega grátis em Fortaleza em compras acima de <span id="minE"></span> · Parcele em até <span id="parc">21</span>x no cartão</span>
+  <nav class="tnav" aria-label="Atalhos do cliente">
+    <button type="button" class="tl" id="tConta"><span id="tOla">👤 Olá, visitante</span> <u id="tOla2">entre ou cadastre-se</u></button>
+    <button type="button" class="tl" id="tPedidos">📦 Meus pedidos</button>
+    <button type="button" class="tl" id="tRastBtn" aria-expanded="false" aria-controls="pRast">🔎 Rastrear pedido ▾</button>
+    <button type="button" class="tl" id="tAtendBtn" aria-expanded="false" aria-controls="pAtend">🎧 Atendimento ▾</button>
+    <button type="button" id="instTop" class="tl instlnk" hidden>📲 Instalar app</button>
+  </nav>
+  <span id="tel" hidden></span>
+</div>
+<div class="tpanel" id="pRast" role="dialog" aria-label="Rastrear pedido" hidden>
+  <b>Rastrear pedido</b>
+  <p>Digite o número do pedido (ex.: CKR1234567890) e o e-mail ou telefone usado na compra.</p>
+  <input id="rNum" placeholder="Número do pedido" autocomplete="off" autocapitalize="characters">
+  <input id="rCont" placeholder="E-mail ou telefone da compra" autocomplete="off">
+  <button type="button" class="btn dark" id="rGo">Buscar</button>
+  <div id="rOut" aria-live="polite"></div>
+</div>
+<div class="tpanel" id="pAtend" role="dialog" aria-label="Atendimento" hidden>
+  <b>Atendimento</b>
+  <a class="btn" id="aWa" target="_blank" rel="noopener">💬 Fale no WhatsApp</a>
+  <a class="al" id="aTel">📞 Compre por telefone</a>
+  <p class="al" id="aHor"></p>
+  <a class="al" id="aLoja" href="#loja">📍 Visite nossa loja</a>
+  <a class="al" href="#duvidas">❓ Dúvidas frequentes</a>
+</div>
 <header>
   <div class="logo"><img src="img/logo-ckr-girando.gif" alt="Logo CKR Colchões" class="logo-img"><span>CKR Colchões<small>FORTALEZA · CE</small></span></div>
   <nav><a href="#catalogo">Catálogo</a><a href="#duvidas">Dúvidas</a><a href="#loja">Loja</a></nav>
@@ -835,7 +881,56 @@ function desenhar(anim){
     <div class="ent">🚚 Entrega em Fortaleza para pedidos a partir de ${R(MIN_ENTREGA)}, em até 24h após a confirmação da compra. Abaixo disso, retirada na loja.</div>
     <button type="button" class="btn" style="display:block;width:100%;margin:10px 0" onclick="irForm()">Continuar e pedir o link de pagamento</button>
     ${askBtn("Olá! Estou montando um pedido no Site da CKR Colchões e tenho uma dúvida:\n"+linhasPedido()+"\nTotal: "+R(total),"❓ Tirar uma dúvida sobre o pedido")}`;}
-/* ---------- Oferta em destaque (popup ao abrir + mini no canto) ---------- */
+/* ---------- Barra de topo: conta, pedidos, rastreio, atendimento ---------- */
+(function(){
+  const painel={rast:$("pRast"),atend:$("pAtend")};
+  const botao={rast:$("tRastBtn"),atend:$("tAtendBtn")};
+  const fechaTudo=()=>{for(const k in painel){painel[k].hidden=true;botao[k].setAttribute("aria-expanded","false")}};
+  const abre=k=>{const aberto=!painel[k].hidden;fechaTudo();if(aberto)return;
+    const p=painel[k],b=botao[k],r=b.getBoundingClientRect();p.hidden=false;
+    const w=p.offsetWidth;p.style.top=Math.round(r.bottom+6)+"px";
+    p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
+    b.setAttribute("aria-expanded","true");
+    if(k=="rast")setTimeout(()=>$("rNum").focus(),50);};
+  botao.rast.onclick=e=>{e.stopPropagation();abre("rast")};
+  botao.atend.onclick=e=>{e.stopPropagation();abre("atend")};
+  document.addEventListener("click",e=>{if(!e.target.closest(".tpanel"))fechaTudo()});
+  document.addEventListener("keydown",e=>{if(e.key=="Escape")fechaTudo()});
+  addEventListener("resize",fechaTudo);
+  addEventListener("scroll",fechaTudo,{passive:true});
+  $("pAtend").addEventListener("click",e=>{if(e.target.closest("a"))setTimeout(fechaTudo,50)});
+
+  /* Atendimento: dados vêm do produtos.js (whatsapp, telefone) */
+  const L=typeof LOJA!=="undefined"?LOJA:{};
+  const num=String(L.whatsapp||"").replace(/\D/g,"");
+  if(num)$("aWa").href="https://wa.me/"+num+"?text="+encodeURIComponent("Olá! Vim pelo site da CKR Colchões e preciso de atendimento.");else $("aWa").hidden=true;
+  const tel=String(L.telefone||"");
+  if(tel){$("aTel").href="tel:+55"+tel.replace(/\D/g,"");$("aTel").textContent="📞 Compre por telefone "+tel}else $("aTel").hidden=true;
+  $("aHor").innerHTML="🕗 <b>Segunda a Sexta:</b> 8h às 18h<br>🕗 <b>Sábado:</b> 8h às 14h";
+
+  /* Conta e pedidos: usam o painel do ckr-pedidos.js */
+  const conta=()=>{if(window.CKR)window.CKR.abrirConta();else alert("A área do cliente ainda está carregando. Tente de novo em instantes.")};
+  $("tConta").onclick=conta;$("tPedidos").onclick=conta;
+  window.ckrSessaoMudou=function(u){
+    if(u&&u.email){const nome=((u.user_metadata&&u.user_metadata.nome)||u.email.split("@")[0]).split(" ")[0];
+      $("tOla").textContent="👤 Olá, "+nome;$("tOla2").textContent="minha conta"}
+    else{$("tOla").textContent="👤 Olá, visitante";$("tOla2").textContent="entre ou cadastre-se"}};
+
+  /* Rastrear pedido: número + e-mail/telefone, sem precisar entrar na conta */
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function buscar(){
+    const out=$("rOut"),n=$("rNum").value.trim(),c=$("rCont").value.trim();
+    if(!n||!c){out.innerHTML='<div class="rm">Preencha o número do pedido e o e-mail ou telefone da compra.</div>';return}
+    if(!window.CKR){out.innerHTML='<div class="rm">Serviço de rastreio indisponível agora. Fale com a gente pelo WhatsApp.</div>';return}
+    out.innerHTML='<div class="rm">Buscando…</div>';$("rGo").disabled=true;
+    const r=await window.CKR.rastrear(n,c);$("rGo").disabled=false;
+    if(r.erro){out.innerHTML='<div class="rm">'+esc(r.erro)+'</div>';return}
+    out.innerHTML='<div class="rm"><b>Pedido '+esc(r.numero)+'</b><br>'+esc(r.statusNome)+(r.data?'<br><small>Feito em '+esc(r.data)+'</small>':'')+'</div>'+r.etapas;
+  }
+  $("rGo").onclick=buscar;
+  ["rNum","rCont"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key=="Enter")buscar()}));
+})();
+/* ---------- Oferta em destaque (só a janelinha pequena embaixo; o popup grande abre ao clicar nela) ---------- */
 (function(){
   const c=Object.assign({ativa:true,produto:"Soft D-20",tamanho:0,titulo:"Oferta da Semana",condicao:"",ate:"",rodape:"Enquanto durar o estoque · Entrega grátis em Fortaleza",umaVezPorSessao:true,miniInicio:8,miniDuracao:12,miniIntervalo:30,miniVezes:4},typeof OFERTA!=="undefined"?OFERTA:{});
   if(!c.ativa)return;
@@ -889,8 +984,7 @@ function desenhar(anim){
   mini.querySelector(".mx").onclick=esconde;
   document.addEventListener("keydown",e=>{if(e.key=="Escape"&&el.classList.contains("on"))fecha()});
 
-  if(visto)iniciaMini();                                // já viu o popup nesta sessão: só o mini
-  else setTimeout(()=>el.classList.add("on"),500);
+  iniciaMini();                                         // não abre o popup grande ao entrar: só a janelinha pequena embaixo (o cliente clica nela para ver a oferta completa)
 })();
 $("cartbtn").onclick=()=>{agendaPag();$("dr").classList.add("on");desenhar();};$("drx").onclick=()=>$("dr").classList.remove("on");
 desenhar();
