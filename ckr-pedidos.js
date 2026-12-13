@@ -27,6 +27,15 @@
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dataHora = (v) => v ? new Date(v).toLocaleString('pt-BR') : '';
   const STATUS_CANC = ['cancelado', 'Pedido cancelado'];   // fora da linha do tempo; só aparece como aviso e no seletor do admin
+  const ETAPAS_CURTAS = ['Aguardando pagamento', 'Pagamento aprovado', 'Faturado', 'Enviado', 'Saiu para entrega', 'Entregue'];
+  const CAMINHAO = '<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="3" width="17" height="11" rx="1.5" fill="#1e4fa3"/><path d="M18 6h7l5 5v3H18z" fill="#2f6fd6"/><path d="M20 7.5h4.3l3 3H20z" fill="#cfe3ff"/><circle cx="8" cy="16" r="2.6" fill="#16203a"/><circle cx="24" cy="16" r="2.6" fill="#16203a"/><circle cx="8" cy="16" r="1" fill="#fff"/><circle cx="24" cy="16" r="1" fill="#fff"/></svg>';
+  // Trilha com caminhãozinho: o caminhão anda pela linha até a etapa atual do pedido
+  function trilha(status) {
+    if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
+    const idx = Math.max(0, STATUS.findIndex(x => x[0] === status)), n = STATUS.length - 1;
+    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}">${escapeHtml(ETAPAS_CURTAS[i] || s[1])}</span>`).join('');
+    return `<div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div>`;
+  }
   const statusNome = (s) => ([...STATUS, STATUS_CANC].find(x => x[0] === s) || [s, s || 'Em processamento'])[1];
 
   const style = document.createElement('style');
@@ -48,6 +57,23 @@
   #ckrContaPainel .ckr-etapas{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}
   #ckrContaPainel .ckr-etapa{font-size:11px;padding:7px 9px;border-radius:30px;background:#edf0f5;color:#647086}
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
+  .ckr-tr{margin:10px 0 4px;padding:0 2px}
+  .ckr-tr-pista{position:relative;height:6px;margin:34px 24px 54px;border-radius:6px;background:#e4e8f0}
+  .ckr-tr-fill{position:absolute;left:0;top:0;height:100%;border-radius:6px;background:linear-gradient(90deg,#1faa59,#34d27c);width:var(--p);animation:ckrTrFill 1.8s cubic-bezier(.4,0,.2,1) both}
+  .ckr-tr-truck{position:absolute;top:-28px;left:var(--p);width:36px;margin-left:-18px;animation:ckrTrGo 1.8s cubic-bezier(.4,0,.2,1) both}
+  .ckr-tr-truck svg{display:block;width:36px;height:auto;animation:ckrTrQuica .32s ease-in-out 6 alternate}
+  .ckr-tr-truck.fim svg{animation:none}
+  .ckr-tr-pt{position:absolute;top:50%;left:calc(var(--i) * 20%);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;background:#fff;border:3px solid #cdd4e1;color:#fff;font-size:10px;font-weight:900;line-height:12px;text-align:center}
+  .ckr-tr-pt.ok{background:#1faa59;border-color:#1faa59;animation:ckrTrPt .35s ease both;animation-delay:calc(var(--i) * .36s)}
+  .ckr-tr-pt.ok::after{content:"✓"}
+  .ckr-tr-lab{position:absolute;top:17px;left:calc(var(--i) * 20%);width:54px;margin-left:-27px;text-align:center;font-size:9.5px;line-height:1.15;color:#7a8499}
+  .ckr-tr-lab.ok{color:#126b36;font-weight:700}
+  .ckr-tr-lab.atual{color:#1e4fa3;font-weight:900}
+  @keyframes ckrTrFill{from{width:0}to{width:var(--p)}}
+  @keyframes ckrTrGo{from{left:0}to{left:var(--p)}}
+  @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+  @keyframes ckrTrPt{from{background:#fff;border-color:#cdd4e1;transform:scale(.8)}to{background:#1faa59;border-color:#1faa59;transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-senha{position:relative} #ckrContaPainel .ckr-senha input{padding-right:48px}
   #ckrContaPainel .ckr-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:36px;padding:0!important;background:transparent!important;color:#647086!important;font-size:19px;line-height:1;border-radius:8px}
@@ -85,10 +111,7 @@
       const { data, error } = await sb.rpc('ckr_rastrear_pedido', { p_numero: String(numero || '').trim().toUpperCase(), p_contato: String(contato || '').trim() });
       if (error) return { erro: /function|schema cache/i.test(error.message) ? 'O rastreio ainda não foi ativado no banco. Fale com a CKR pelo WhatsApp.' : 'Não foi possível consultar agora. Tente de novo ou fale com a CKR pelo WhatsApp.' };
       if (!data || !data.numero) return { erro: 'Pedido não encontrado. Confira o número e o e-mail ou telefone usados na compra.' };
-      const idx = Math.max(0, STATUS.findIndex(x => x[0] === data.status));
-      const etapas = data.status === 'cancelado'
-        ? '<div class="re"><span style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>'
-        : '<div class="re">' + STATUS.map((s, i) => `<span class="${i <= idx ? 'ok' : ''}">${i + 1}. ${escapeHtml(s[1])}</span>`).join('') + '</div>';
+      const etapas = trilha(data.status);
       return { numero: data.numero, statusNome: statusNome(data.status), data: data.created_at ? new Date(data.created_at).toLocaleDateString('pt-BR') : '', etapas };
     }
   };
@@ -365,11 +388,7 @@
     const ids = { f_nome: F.nome, f_email: F.email };
     Object.entries(ids).forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value || ''; });
   }
-  function timeline(status) {
-    if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
-    const idx = Math.max(0, STATUS.findIndex(x => x[0] === status));
-    return `<div class="ckr-etapas">${STATUS.map((s,i) => `<span class="ckr-etapa ${i <= idx ? 'ok' : ''}">${i+1}. ${escapeHtml(s[1])}</span>`).join('')}</div>`;
-  }
+  function timeline(status) { return trilha(status); }
   async function listarPedidos() {
     const area = $p('ckrPedidosLista'); if (!area || !sessao) return;
     area.innerHTML = '<p>Carregando seus pedidos…</p>';
