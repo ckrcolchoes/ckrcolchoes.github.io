@@ -143,14 +143,111 @@
     conteudo.innerHTML = `${anonimo
       ? '<div class="ckr-msg">Você está comprando <b>sem e-mail</b>. Seus pedidos ficam salvos neste aparelho. Para acompanhar de qualquer aparelho, crie uma conta abaixo (opcional).</div><label>E-mail</label><input id="ckrVincEmail" type="email" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="ckrVincSenha" type="password" placeholder="Mínimo de 6 caracteres"><div class="ckr-botoes"><button class="verde" id="ckrVincular">Guardar meus pedidos numa conta</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>'
       : '<div class="ckr-msg">Conectado como <b>' + escapeHtml(sessao.user.email) + '</b></div>'}
-      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
+      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button><button class="verde" id="ckrAdminProntos">Compras da loja (códigos)</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
       ${anonimo ? '' : `<div class="ckr-card"><b>Tem um código de pedido?</b><p>Comprou na loja da CKR? Digite o código que passamos para você e o pedido aparece aqui, com as etapas.</p><label>Código do pedido</label><input id="ckrCodigo" placeholder="Ex.: ABCD-1234" autocomplete="off" autocapitalize="characters"><div class="ckr-botoes"><button id="ckrResgatar">Buscar meu pedido</button></div><div id="ckrCodMsg" class="ckr-msg" hidden></div></div>`}
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
     if (!anonimo && $p('ckrResgatar')) { $p('ckrResgatar').onclick = resgatarPedido; $p('ckrCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') resgatarPedido(); }); }
     if (anonimo) { olhinho('ckrVincSenha'); $p('ckrVincular').onclick = vincularConta; }
-    if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; }
+    if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; $p('ckrAdminProntos').onclick = listarProntos; }
+    if (!anonimo) await buscarAutomatico();
     await listarPedidos();
+  }
+  /* Ao abrir a conta: puxa sozinho as compras da loja cadastradas com o mesmo e-mail (função ckr_buscar_pedidos_automatico) */
+  async function buscarAutomatico() {
+    try {
+      const { data, error } = await sb.rpc('ckr_buscar_pedidos_automatico');
+      if (error || !data || !data.novos) return;
+      const msg = $p('ckrCodMsg'); if (!msg) return;
+      msg.hidden = false; msg.style.background = '#dff5e7';
+      msg.textContent = 'Encontramos ' + (data.novos === 1 ? 'uma compra sua feita na loja' : data.novos + ' compras suas feitas na loja') + ' e já adicionamos à sua conta: ' + (data.numeros || []).join(', ');
+    } catch (e) { /* recurso ainda não ativado no banco: segue normal */ }
+  }
+
+  /* ===== Admin: compras feitas na loja física (códigos, novo código, cadastrar compra) ===== */
+  const fmtCod = c => String(c || '').replace(/(.{4})(?=.)/g, '$1-');
+  function copiar(texto, aviso) {
+    const ok = () => alert(aviso || 'Copiado!');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, () => prompt('Copie o texto abaixo:', texto));
+    else prompt('Copie o texto abaixo:', texto);
+  }
+  function msgCodigo(p, cod) {
+    const link = location.origin + location.pathname;
+    return 'Olá, ' + p.nome + '! Sua compra na CKR Colchões (pedido ' + p.numero + ') já pode ser acompanhada pelo site.\n\n1) Acesse ' + link + '\n2) Toque em "Minha conta / Pedidos" e crie sua conta' + (p.email ? ' (use o e-mail ' + p.email + ' e o pedido aparece sozinho)' : '') + '\n3) Se pedir, digite o código do pedido: ' + fmtCod(cod);
+  }
+  async function listarProntos() {
+    const area = $p('ckrPedidosLista'); if (!ehAdmin) return;
+    area.innerHTML = '<p>Carregando compras da loja…</p>';
+    const { data, error } = await sb.rpc('ckr_admin_listar_prontos');
+    if (error) { area.innerHTML = `<div class="ckr-msg">${escapeHtml(/function|schema cache/i.test(error.message) ? 'Falta ativar no banco: rode o SQL_PEDIDOS_PRONTOS_ADMIN no Supabase.' : error.message)}</div>`; return; }
+    const lista = data || [];
+    area.innerHTML = `<h3>Compras da loja (códigos)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button>
+      <details class="ckr-card"><summary><b>+ Cadastrar nova compra da loja</b></summary>
+        <label>Nome do cliente</label><input id="ckrPNome" autocomplete="off">
+        <div class="ckr-linha"><div><label>E-mail do cliente (opcional, mas faz o pedido aparecer sozinho)</label><input id="ckrPEmail" type="email" autocomplete="off"></div><div><label>Telefone (opcional)</label><input id="ckrPTel" autocomplete="off"></div></div>
+        <div class="ckr-linha"><div><label>Data da compra</label><input id="ckrPData" type="date"></div><div><label>Etapa atual</label><select id="ckrPStatus">${[...STATUS, STATUS_CANC].map(s => `<option value="${s[0]}" ${s[0] === 'pagamento_aprovado' ? 'selected' : ''}>${escapeHtml(s[1])}</option>`).join('')}</select></div></div>
+        <label>Itens (um por linha): quantidade | produto | tamanho | valor unitário</label>
+        <textarea id="ckrPItens" rows="4" style="width:100%;padding:11px;border:1px solid #cbd2df;border-radius:9px;font:inherit" placeholder="1 | Light D33 | 120×190×20 | 1486,69"></textarea>
+        <div class="ckr-botoes"><button class="verde" id="ckrPCriar">Cadastrar e gerar código</button></div>
+        <div id="ckrPMsg" class="ckr-msg" hidden></div></details>` +
+      (lista.length ? lista.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> · ${escapeHtml(statusNome(p.status))}
+        <p>${escapeHtml(p.nome)}${p.email ? ' · ' + escapeHtml(p.email) : ' · <i>sem e-mail</i>'}${p.telefone ? ' · ' + escapeHtml(p.telefone) : ''}</p>
+        <p>${dataHora(p.data_compra)} · ${dinheiro(p.total)}</p>
+        ${p.resgatado
+          ? `<p>✅ Já está na conta de <b>${escapeHtml(p.resgatado_email || 'cliente')}</b> (${dataHora(p.resgatado_em)}). O código não vale mais.</p>`
+          : `<p>Código: <b style="font-size:20px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p>
+             <div class="ckr-botoes"><button data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button><button data-cp-msg="${escapeHtml(p.numero)}">Copiar mensagem para o cliente</button><button class="sec" data-novo="${escapeHtml(p.numero)}">Gerar novo código</button><button class="sec" data-edit="${escapeHtml(p.numero)}">Editar e-mail/telefone</button><button class="sec" data-del="${escapeHtml(p.numero)}">Excluir</button></div>`}
+        </article>`).join('') : '<p>Nenhuma compra da loja cadastrada.</p>');
+    const por = n => lista.find(x => x.numero === n);
+    $p('ckrVoltarMeus').onclick = renderConta;
+    $p('ckrPData').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    $p('ckrPCriar').onclick = () => criarPronto();
+    area.querySelectorAll('[data-cp-cod]').forEach(b => b.onclick = () => copiar(fmtCod(por(b.dataset.cpCod).codigo), 'Código copiado!'));
+    area.querySelectorAll('[data-cp-msg]').forEach(b => b.onclick = () => { const p = por(b.dataset.cpMsg); copiar(msgCodigo(p, p.codigo), 'Mensagem copiada! Cole no WhatsApp do cliente.'); });
+    area.querySelectorAll('[data-novo]').forEach(b => b.onclick = async () => {
+      if (!confirm('Gerar um NOVO código para o pedido ' + b.dataset.novo + '? O código antigo deixa de funcionar.')) return;
+      const { data: r, error: e } = await sb.rpc('ckr_admin_novo_codigo', { p_numero: b.dataset.novo });
+      if (e) return alert('Não foi possível gerar: ' + e.message);
+      if (r && r.erro === 'ja_resgatado') alert('Este pedido já foi puxado para a conta ' + (r.email || '') + '. Não precisa de código.');
+      else if (r && r.ok) alert('Novo código: ' + fmtCod(r.codigo));
+      await listarProntos();
+    });
+    area.querySelectorAll('[data-edit]').forEach(b => b.onclick = async () => {
+      const p = por(b.dataset.edit);
+      const em = prompt('E-mail do cliente (deixe vazio para remover):', p.email || ''); if (em === null) return;
+      const tel = prompt('Telefone (opcional):', p.telefone || ''); if (tel === null) return;
+      const { error: e } = await sb.rpc('ckr_admin_atualizar_pronto', { p_numero: p.numero, p_email: em, p_telefone: tel });
+      if (e) return alert('Não foi possível salvar: ' + e.message);
+      await listarProntos();
+    });
+    area.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Excluir a compra ' + b.dataset.del + '? O código deixa de existir.')) return;
+      const { error: e } = await sb.rpc('ckr_admin_excluir_pronto', { p_numero: b.dataset.del });
+      if (e) return alert('Não foi possível excluir: ' + e.message);
+      await listarProntos();
+    });
+  }
+  async function criarPronto() {
+    const msg = $p('ckrPMsg'), fala = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.style.background = ok ? '#dff5e7' : '#fde2e2'; };
+    const num = v => parseFloat(String(v).trim().replace(/\./g, '').replace(',', '.'));   // 1.486,69 -> 1486.69
+    const itens = [];
+    for (const linha of $p('ckrPItens').value.split('\n').map(l => l.trim()).filter(Boolean)) {
+      const c = linha.split('|').map(x => x.trim());
+      const q = parseInt(c[0], 10), v = num(c[3]);
+      if (c.length < 4 || !(q > 0) || !c[1] || isNaN(v) || v < 0) return fala('Confira a linha: "' + linha + '"\nUse: quantidade | produto | tamanho | valor', false);
+      itens.push({ produto_nome: c[1], tamanho: c[2], quantidade: q, valor_unitario: v });
+    }
+    if (!$p('ckrPNome').value.trim()) return fala('Informe o nome do cliente.', false);
+    if (!itens.length) return fala('Informe pelo menos um item.', false);
+    const btn = $p('ckrPCriar'); btn.disabled = true;
+    const { data, error } = await sb.rpc('ckr_admin_criar_pronto', {
+      p_nome: $p('ckrPNome').value, p_email: $p('ckrPEmail').value, p_telefone: $p('ckrPTel').value,
+      p_status: $p('ckrPStatus').value, p_itens: itens, p_data: $p('ckrPData').value || null
+    });
+    btn.disabled = false;
+    if (error) return fala('Não foi possível cadastrar: ' + error.message, false);
+    alert('Compra cadastrada!\nPedido: ' + data.numero + '\nCódigo: ' + fmtCod(data.codigo) + '\nTotal: ' + dinheiro(data.total));
+    await listarProntos();
   }
   /* Puxa para a conta do cliente um pedido pronto da loja, usando o código que a CKR entregou (função ckr_resgatar_pedido) */
   async function resgatarPedido() {
