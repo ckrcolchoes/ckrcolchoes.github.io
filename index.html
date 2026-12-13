@@ -885,19 +885,20 @@ function desenhar(anim){
 (function(){
   const painel={rast:$("pRast"),atend:$("pAtend")};
   const botao={rast:$("tRastBtn"),atend:$("tAtendBtn")};
+  let y0=0,w0=innerWidth;
   const fechaTudo=()=>{for(const k in painel){painel[k].hidden=true;botao[k].setAttribute("aria-expanded","false")}};
   const abre=k=>{const aberto=!painel[k].hidden;fechaTudo();if(aberto)return;
     const p=painel[k],b=botao[k],r=b.getBoundingClientRect();p.hidden=false;
-    const w=p.offsetWidth;p.style.top=Math.round(r.bottom+6)+"px";
+    y0=scrollY;w0=innerWidth;const w=p.offsetWidth;p.style.top=Math.round(r.bottom+6)+"px";
     p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
     b.setAttribute("aria-expanded","true");
-    if(k=="rast")setTimeout(()=>$("rNum").focus(),50);};
+    if(k=="rast"&&!matchMedia("(pointer:coarse)").matches)setTimeout(()=>$("rNum").focus(),50);};
   botao.rast.onclick=e=>{e.stopPropagation();abre("rast")};
   botao.atend.onclick=e=>{e.stopPropagation();abre("atend")};
   document.addEventListener("click",e=>{if(!e.target.closest(".tpanel"))fechaTudo()});
   document.addEventListener("keydown",e=>{if(e.key=="Escape")fechaTudo()});
-  addEventListener("resize",fechaTudo);
-  addEventListener("scroll",fechaTudo,{passive:true});
+  addEventListener("resize",()=>{if(innerWidth!==w0)fechaTudo()});   /* teclado do celular muda só a altura: não fecha */
+  addEventListener("scroll",()=>{if(Math.abs(scrollY-y0)>120&&!$("pRast").contains(document.activeElement))fechaTudo()},{passive:true});   /* rolar de verdade fecha; o pulinho do teclado não */
   $("pAtend").addEventListener("click",e=>{if(e.target.closest("a"))setTimeout(fechaTudo,50)});
 
   /* Atendimento: dados vêm do produtos.js (whatsapp, telefone) */
