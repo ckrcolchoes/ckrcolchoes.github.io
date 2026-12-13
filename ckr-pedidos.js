@@ -21,6 +21,7 @@
     ['pedido_entregue', 'Pedido entregue']
   ];
   let sessao = null, ehAdmin = false, pedidoAtual = null;
+  let recuperando = /type=recovery/.test(location.hash + location.search);   // chegou pelo link do e-mail de recuperação de senha
   const $p = (id) => document.getElementById(id);
   const dinheiro = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -110,6 +111,23 @@
     box.appendChild(b);
   }
   async function renderConta() {
+    if (recuperando && sessao) {
+      conteudo.innerHTML = `<h3>Crie uma nova senha</h3><p>Você entrou pelo link enviado ao seu e-mail. Escolha a nova senha da sua conta.</p>
+      <label>Nova senha</label><input id="ckrNovaSenha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+      <div class="ckr-botoes"><button class="verde" id="ckrSalvarSenha">Salvar nova senha</button></div>
+      <div id="ckrAuthMsg" class="ckr-msg" hidden></div>`.replace(/\n\s*/g, '');
+      olhinho('ckrNovaSenha');
+      const salvar = async () => {
+        const nova = $p('ckrNovaSenha').value;
+        if (nova.length < 6) return authMsg('A senha precisa ter pelo menos 6 caracteres.');
+        const { error } = await sb.auth.updateUser({ password: nova });
+        if (error) return authMsg('Não foi possível salvar a nova senha: ' + error.message);
+        recuperando = false; history.replaceState(null, '', location.pathname); await renderConta();
+        authMsg('Senha alterada com sucesso!');
+      };
+      $p('ckrSalvarSenha').onclick = salvar; $p('ckrNovaSenha').addEventListener('keydown', e => { if (e.key === 'Enter') salvar(); });
+      return;
+    }
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
       <div class="ckr-msg">🧾 <b>Comprou na loja da CKR e recebeu um código de pedido?</b> Crie sua conta (ou entre) aqui embaixo. Logo depois de entrar, aparece o campo para digitar o código.</div>
@@ -458,5 +476,10 @@
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); avisaTopo(); });
-  sb.auth.onAuthStateChange((_event, session) => { sessao = session; avisaTopo(); if (modal.classList.contains('aberto')) renderConta(); });
+  sb.auth.onAuthStateChange((_event, session) => {
+    sessao = session; avisaTopo();
+    if (_event === 'PASSWORD_RECOVERY') recuperando = true;
+    if (recuperando && session && !modal.classList.contains('aberto')) abrir();   // abre direto a tela de nova senha
+    else if (modal.classList.contains('aberto')) renderConta();
+  });
 })();
