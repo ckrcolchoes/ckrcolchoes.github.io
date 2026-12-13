@@ -247,8 +247,9 @@
       (lista.length ? lista.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> · ${escapeHtml(statusNome(p.status))}
         <p>${escapeHtml(p.nome)}${p.email ? ' · ' + escapeHtml(p.email) : ' · <i>sem e-mail</i>'}${p.telefone ? ' · ' + escapeHtml(p.telefone) : ''}</p>
         <p>${dataHora(p.data_compra)} · ${dinheiro(p.total)}</p>
+        <details><summary><b>Ver itens e etapas (só visualização)</b></summary>${(p.itens || []).map(i => `<p>${escapeHtml(i.quantidade)}× ${escapeHtml(i.produto_nome)}${i.tamanho ? ' · ' + escapeHtml(i.tamanho) : ''} — ${dinheiro(i.valor_unitario)}</p>`).join('')}${timeline(p.status)}</details>
         ${p.resgatado
-          ? `<p>✅ Já está na conta de <b>${escapeHtml(p.resgatado_email || 'cliente')}</b> (${dataHora(p.resgatado_em)}). O código não vale mais.</p>`
+          ? `<p>✅ Já está na conta de <b>${escapeHtml(p.resgatado_email || 'cliente')}</b> (${dataHora(p.resgatado_em)}).</p><p>Código (já usado, não vale mais): <b style="font-size:18px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p><div class="ckr-botoes"><button class="sec" data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button></div>`
           : `<p>Código: <b style="font-size:20px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p>
              <div class="ckr-botoes"><button data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button><button data-cp-msg="${escapeHtml(p.numero)}">Copiar mensagem para o cliente</button><button class="sec" data-novo="${escapeHtml(p.numero)}">Gerar novo código</button><button class="sec" data-edit="${escapeHtml(p.numero)}">Editar e-mail/telefone</button><button class="sec" data-del="${escapeHtml(p.numero)}">Excluir</button></div>`}
         </article>`).join('') : '<p>Nenhuma compra da loja cadastrada.</p>');
