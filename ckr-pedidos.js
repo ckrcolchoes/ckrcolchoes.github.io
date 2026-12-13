@@ -112,10 +112,28 @@
       ? '<div class="ckr-msg">Você está comprando <b>sem e-mail</b>. Seus pedidos ficam salvos neste aparelho. Para acompanhar de qualquer aparelho, crie uma conta abaixo (opcional).</div><label>E-mail</label><input id="ckrVincEmail" type="email" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="ckrVincSenha" type="password" placeholder="Mínimo de 6 caracteres"><div class="ckr-botoes"><button class="verde" id="ckrVincular">Guardar meus pedidos numa conta</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>'
       : '<div class="ckr-msg">Conectado como <b>' + escapeHtml(sessao.user.email) + '</b></div>'}
       <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
+      ${anonimo ? '' : `<div class="ckr-card"><b>Tem um código de pedido?</b><p>Comprou na loja da CKR? Digite o código que passamos para você e o pedido aparece aqui, com as etapas.</p><label>Código do pedido</label><input id="ckrCodigo" placeholder="Ex.: ABCD-1234" autocomplete="off" autocapitalize="characters"><div class="ckr-botoes"><button id="ckrResgatar">Buscar meu pedido</button></div><div id="ckrCodMsg" class="ckr-msg" hidden></div></div>`}
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
+    if (!anonimo && $p('ckrResgatar')) { $p('ckrResgatar').onclick = resgatarPedido; $p('ckrCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') resgatarPedido(); }); }
     if (anonimo) $p('ckrVincular').onclick = vincularConta;
     if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; }
+    await listarPedidos();
+  }
+  /* Puxa para a conta do cliente um pedido pronto da loja, usando o código que a CKR entregou (função ckr_resgatar_pedido) */
+  async function resgatarPedido() {
+    const msg = $p('ckrCodMsg'), cod = $p('ckrCodigo').value.trim(), btn = $p('ckrResgatar');
+    const fala = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.style.background = ok ? '#dff5e7' : '#fde2e2'; };
+    if (cod.replace(/[^A-Za-z0-9]/g, '').length < 6) return fala('Digite o código completo que a CKR te passou.', false);
+    btn.disabled = true;
+    const { data, error } = await sb.rpc('ckr_resgatar_pedido', { p_codigo: cod });
+    btn.disabled = false;
+    if (error) return fala(/function|schema cache/i.test(error.message) ? 'Este recurso ainda não foi ativado no banco. Fale com a CKR pelo WhatsApp.' : 'Não foi possível buscar agora. Tente de novo em instantes.', false);
+    if (!data || data.erro === 'nao_encontrado') return fala('Código não encontrado. Confira os caracteres ou fale com a CKR.', false);
+    if (data.erro === 'ja_usado') return fala('Este código já foi usado em outra conta. Fale com a CKR pelo WhatsApp.', false);
+    if (data.erro === 'login') return fala('Entre na sua conta com e-mail e senha para buscar o pedido.', false);
+    fala(data.ja ? 'Este pedido já está na sua conta: ' + data.numero : 'Pedido ' + data.numero + ' adicionado à sua conta!', true);
+    $p('ckrCodigo').value = '';
     await listarPedidos();
   }
   function authMsg(msg) { const el = $p('ckrAuthMsg'); if (el) { el.hidden = false; el.textContent = msg; } }
