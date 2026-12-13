@@ -48,6 +48,9 @@
   #ckrContaPainel .ckr-etapa{font-size:11px;padding:7px 9px;border-radius:30px;background:#edf0f5;color:#647086}
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #ckrContaPainel .ckr-senha{position:relative} #ckrContaPainel .ckr-senha input{padding-right:48px}
+  #ckrContaPainel .ckr-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:36px;padding:0!important;background:transparent!important;color:#647086!important;font-size:19px;line-height:1;border-radius:8px}
+  #ckrContaPainel .ckr-olho:hover{background:#edf0f5!important}
   #ckrContaPainel .ckr-fechar{font-size:24px;padding:3px 10px!important;background:#edf0f5!important;color:#16203a!important}
   #ckrContaPainel .ckr-tx{width:100%;border-collapse:collapse;margin-top:8px}
   #ckrContaPainel .ckr-tx th{font-size:12px;text-align:left;padding:6px;color:#647086}
@@ -96,6 +99,16 @@
     const { data, error } = await sb.from('ckr_pedidos_admins').select('user_id').eq('user_id', sessao.user.id).eq('ativo', true).maybeSingle();
     ehAdmin = !error && !!data;
   }
+  /* Olhinho: mostra/esconde os caracteres da senha */
+  function olhinho(id) {
+    const inp = $p(id); if (!inp || inp.parentNode.classList.contains('ckr-senha')) return;
+    const box = document.createElement('div'); box.className = 'ckr-senha';
+    inp.parentNode.insertBefore(box, inp); box.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ckr-olho';
+    b.textContent = '👁'; b.setAttribute('aria-label', 'Mostrar senha'); b.title = 'Mostrar senha';
+    b.onclick = () => { const ver = inp.type === 'password'; inp.type = ver ? 'text' : 'password'; b.textContent = ver ? '🙈' : '👁'; const t = ver ? 'Esconder senha' : 'Mostrar senha'; b.setAttribute('aria-label', t); b.title = t; inp.focus(); };
+    box.appendChild(b);
+  }
   async function renderConta() {
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
@@ -104,7 +117,7 @@
       <label>Senha</label><input id="ckrSenha" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres">
       <div class="ckr-botoes"><button id="ckrEntrar">Entrar</button><button class="verde" id="ckrCadastrar">Criar minha conta</button><button class="sec" id="ckrRecuperar">Esqueci a senha</button></div>
       <div id="ckrAuthMsg" class="ckr-msg" hidden></div>`;
-      $p('ckrEntrar').onclick = entrar; $p('ckrCadastrar').onclick = cadastrar; $p('ckrRecuperar').onclick = recuperar;
+      olhinho('ckrSenha'); $p('ckrEntrar').onclick = entrar; $p('ckrCadastrar').onclick = cadastrar; $p('ckrRecuperar').onclick = recuperar;
       return;
     }
     await verificarAdmin();
@@ -117,7 +130,7 @@
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
     if (!anonimo && $p('ckrResgatar')) { $p('ckrResgatar').onclick = resgatarPedido; $p('ckrCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') resgatarPedido(); }); }
-    if (anonimo) $p('ckrVincular').onclick = vincularConta;
+    if (anonimo) { olhinho('ckrVincSenha'); $p('ckrVincular').onclick = vincularConta; }
     if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; }
     await listarPedidos();
   }
