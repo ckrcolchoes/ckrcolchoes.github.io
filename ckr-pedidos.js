@@ -251,7 +251,8 @@
         ${p.resgatado
           ? `<p>✅ Já está na conta de <b>${escapeHtml(p.resgatado_email || 'cliente')}</b> (${dataHora(p.resgatado_em)}).</p><p>Código (já usado, não vale mais): <b style="font-size:18px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p><div class="ckr-botoes"><button class="sec" data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button></div>`
           : `<p>Código: <b style="font-size:20px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p>
-             <div class="ckr-botoes"><button data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button><button data-cp-msg="${escapeHtml(p.numero)}">Copiar mensagem para o cliente</button><button class="sec" data-novo="${escapeHtml(p.numero)}">Gerar novo código</button><button class="sec" data-edit="${escapeHtml(p.numero)}">Editar e-mail/telefone</button><button class="sec" data-del="${escapeHtml(p.numero)}">Excluir</button></div>`}
+             <div class="ckr-botoes"><button data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button><button data-cp-msg="${escapeHtml(p.numero)}">Copiar mensagem para o cliente</button><button class="sec" data-novo="${escapeHtml(p.numero)}">Gerar novo código</button><button class="sec" data-edit="${escapeHtml(p.numero)}">Editar e-mail/telefone</button><button class="sec" data-del="${escapeHtml(p.numero)}">Excluir</button></div>
+             <label>Etapa do pedido (ainda não resgatado)</label><select data-etapa="${escapeHtml(p.numero)}">${[...STATUS, STATUS_CANC].map(x => `<option value="${x[0]}" ${p.status === x[0] ? 'selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select> <button class="verde" data-etapa-salvar="${escapeHtml(p.numero)}">Salvar etapa</button>`}
         </article>`).join('') : '<p>Nenhuma compra da loja cadastrada.</p>');
     const por = n => lista.find(x => x.numero === n);
     $p('ckrVoltarMeus').onclick = renderConta;
@@ -273,6 +274,13 @@
       const tel = prompt('Telefone (opcional):', p.telefone || ''); if (tel === null) return;
       const { error: e } = await sb.rpc('ckr_admin_atualizar_pronto', { p_numero: p.numero, p_email: em, p_telefone: tel });
       if (e) return alert('Não foi possível salvar: ' + e.message);
+      await listarProntos();
+    });
+    area.querySelectorAll('[data-etapa-salvar]').forEach(b => b.onclick = async () => {
+      const num = b.dataset.etapaSalvar, sel = area.querySelector('[data-etapa="' + num + '"]');
+      if (!sel || !confirm('Mudar a etapa do pedido ' + num + ' para "' + statusNome(sel.value) + '"?')) return;
+      const { error: e } = await sb.rpc('ckr_admin_status_pronto', { p_numero: num, p_status: sel.value });
+      if (e) return alert(/function|schema cache/i.test(e.message) ? 'Falta rodar o SQL_ETAPA_COMPRA_LOJA no Supabase.' : 'Não foi possível salvar: ' + e.message);
       await listarProntos();
     });
     area.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
