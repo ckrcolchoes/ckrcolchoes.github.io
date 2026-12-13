@@ -5,6 +5,10 @@
 
   const SUPABASE_URL = 'https://inqkztkioirknlonrfih.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_jHWCmSATCJYlRRJAetz5EA_u6xy7gOj';
+  if (!window.supabase || !window.supabase.createClient) {
+    window.CKR = { abrirConta: () => alert('Não foi possível carregar a área do cliente (a biblioteca de login foi bloqueada ou a internet falhou). Atualize a página com Ctrl+F5, desative bloqueadores de anúncio para este site ou tente por outra rede.'), rastrear: async () => ({ erro: 'Rastreio indisponível agora. Atualize a página ou fale com a CKR pelo WhatsApp.' }) };
+    return;
+  }
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
@@ -68,6 +72,24 @@
   contaBtn.addEventListener('click', abrir);
   $p('ckrContaFechar').addEventListener('click', fechar);
   modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+  /* Ponte com a barra de topo do index.html (Olá/minha conta, Meus pedidos, Rastrear pedido) */
+  const avisaTopo = () => { if (typeof window.ckrSessaoMudou === 'function') window.ckrSessaoMudou(sessao && sessao.user && !sessao.user.is_anonymous && sessao.user.email ? sessao.user : null); };
+  window.CKR = {
+    abrirConta: abrir,
+    /* Rastreio público: o banco só responde se o número do pedido E o e-mail/telefone baterem (função ckr_rastrear_pedido) */
+    rastrear: async (numero, contato) => {
+      const { data, error } = await sb.rpc('ckr_rastrear_pedido', { p_numero: String(numero || '').trim().toUpperCase(), p_contato: String(contato || '').trim() });
+      if (error) return { erro: /function|schema cache/i.test(error.message) ? 'O rastreio ainda não foi ativado no banco. Fale com a CKR pelo WhatsApp.' : 'Não foi possível consultar agora. Tente de novo ou fale com a CKR pelo WhatsApp.' };
+      if (!data || !data.numero) return { erro: 'Pedido não encontrado. Confira o número e o e-mail ou telefone usados na compra.' };
+      const idx = Math.max(0, STATUS.findIndex(x => x[0] === data.status));
+      const etapas = data.status === 'cancelado'
+        ? '<div class="re"><span style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>'
+        : '<div class="re">' + STATUS.map((s, i) => `<span class="${i <= idx ? 'ok' : ''}">${i + 1}. ${escapeHtml(s[1])}</span>`).join('') + '</div>';
+      return { numero: data.numero, statusNome: statusNome(data.status), data: data.created_at ? new Date(data.created_at).toLocaleDateString('pt-BR') : '', etapas };
+    }
+  };
+
+
 
   async function verificarAdmin() {
     if (!sessao) { ehAdmin = false; return; }
@@ -401,23 +423,6 @@
     const numero = window.__ckrUltimoPedido;
     if (!numero) return html;
     return html.replace('<div class="ico">📲</div>', '<div class="ico">📲</div><p><b>Número do pedido: ' + escapeHtml(numero) + '</b></p><p>Você pode acompanhar as etapas em <b>Minha conta / Pedidos</b> neste aparelho.</p>');
-  };
-
-  /* Ponte com a barra de topo do index.html (Olá/minha conta, Meus pedidos, Rastrear pedido) */
-  const avisaTopo = () => { if (typeof window.ckrSessaoMudou === 'function') window.ckrSessaoMudou(sessao && sessao.user && !sessao.user.is_anonymous && sessao.user.email ? sessao.user : null); };
-  window.CKR = {
-    abrirConta: abrir,
-    /* Rastreio público: o banco só responde se o número do pedido E o e-mail/telefone baterem (função ckr_rastrear_pedido) */
-    rastrear: async (numero, contato) => {
-      const { data, error } = await sb.rpc('ckr_rastrear_pedido', { p_numero: String(numero || '').trim().toUpperCase(), p_contato: String(contato || '').trim() });
-      if (error) return { erro: /function|schema cache/i.test(error.message) ? 'O rastreio ainda não foi ativado no banco. Fale com a CKR pelo WhatsApp.' : 'Não foi possível consultar agora. Tente de novo ou fale com a CKR pelo WhatsApp.' };
-      if (!data || !data.numero) return { erro: 'Pedido não encontrado. Confira o número e o e-mail ou telefone usados na compra.' };
-      const idx = Math.max(0, STATUS.findIndex(x => x[0] === data.status));
-      const etapas = data.status === 'cancelado'
-        ? '<div class="re"><span style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>'
-        : '<div class="re">' + STATUS.map((s, i) => `<span class="${i <= idx ? 'ok' : ''}">${i + 1}. ${escapeHtml(s[1])}</span>`).join('') + '</div>';
-      return { numero: data.numero, statusNome: statusNome(data.status), data: data.created_at ? new Date(data.created_at).toLocaleDateString('pt-BR') : '', etapas };
-    }
   };
 
   sb.auth.getSession().then(async ({ data }) => { sessao = data.session; if (sessao) preencherCliente(); avisaTopo(); });
