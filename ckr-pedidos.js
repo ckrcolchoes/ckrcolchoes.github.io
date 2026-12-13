@@ -99,6 +99,7 @@
   async function renderConta() {
     if (!sessao) {
       conteudo.innerHTML = `<h3>Entre ou crie sua conta</h3><p>Com sua conta, você consulta seus pedidos e acompanha cada etapa da entrega.</p>
+      <div class="ckr-msg">🧾 <b>Comprou na loja da CKR e recebeu um código de pedido?</b> Crie sua conta (ou entre) aqui embaixo. Logo depois de entrar, aparece o campo para digitar o código.</div>
       <label>E-mail da conta (obrigatório)</label><input id="ckrEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com">
       <label>Senha</label><input id="ckrSenha" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres">
       <div class="ckr-botoes"><button id="ckrEntrar">Entrar</button><button class="verde" id="ckrCadastrar">Criar minha conta</button><button class="sec" id="ckrRecuperar">Esqueci a senha</button></div>
