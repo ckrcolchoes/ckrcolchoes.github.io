@@ -143,16 +143,70 @@
     conteudo.innerHTML = `${anonimo
       ? '<div class="ckr-msg">Você está comprando <b>sem e-mail</b>. Seus pedidos ficam salvos neste aparelho. Para acompanhar de qualquer aparelho, crie uma conta abaixo (opcional).</div><label>E-mail</label><input id="ckrVincEmail" type="email" placeholder="seuemail@exemplo.com"><label>Senha</label><input id="ckrVincSenha" type="password" placeholder="Mínimo de 6 caracteres"><div class="ckr-botoes"><button class="verde" id="ckrVincular">Guardar meus pedidos numa conta</button></div><div id="ckrAuthMsg" class="ckr-msg" hidden></div>'
       : '<div class="ckr-msg">Conectado como <b>' + escapeHtml(sessao.user.email) + '</b></div>'}
-      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button><button class="verde" id="ckrAdminProntos">Compras da loja (códigos)</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
+      <div class="ckr-botoes"><button id="ckrAtualizar">Atualizar pedidos</button>${ehAdmin ? '<button class="verde" id="ckrAdmin">Painel CKR — Gerenciar pedidos</button><button class="verde" id="ckrAdminTaxas">Taxas do cartão</button><button class="verde" id="ckrAdminProntos">Compras da loja (códigos)</button><button class="verde" id="ckrAdminSenha">Senha de cliente</button>' : ''}<button class="sec" id="ckrSair">Sair</button></div>
       ${anonimo ? '' : `<div class="ckr-card"><b>Tem um código de pedido?</b><p>Comprou na loja da CKR? Digite o código que passamos para você e o pedido aparece aqui, com as etapas.</p><label>Código do pedido</label><input id="ckrCodigo" placeholder="Ex.: ABCD-1234" autocomplete="off" autocapitalize="characters"><div class="ckr-botoes"><button id="ckrResgatar">Buscar meu pedido</button></div><div id="ckrCodMsg" class="ckr-msg" hidden></div></div>`}
+      ${anonimo ? '' : '<details class="ckr-card"><summary><b>🔑 Alterar minha senha</b></summary><label>Nova senha</label><input id="ckrTrocaS1" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"><label>Repita a nova senha</label><input id="ckrTrocaS2" type="password" autocomplete="new-password"><div class="ckr-botoes"><button class="verde" id="ckrTrocarSenha">Salvar nova senha</button></div><div id="ckrTrocaMsg" class="ckr-msg" hidden></div></details>'}
       <div id="ckrPedidosLista"><p>Carregando seus pedidos…</p></div>`;
     $p('ckrAtualizar').onclick = listarPedidos; $p('ckrSair').onclick = sair;
     if (!anonimo && $p('ckrResgatar')) { $p('ckrResgatar').onclick = resgatarPedido; $p('ckrCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') resgatarPedido(); }); }
     if (anonimo) { olhinho('ckrVincSenha'); $p('ckrVincular').onclick = vincularConta; }
-    if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; $p('ckrAdminProntos').onclick = listarProntos; }
+    if (!anonimo && $p('ckrTrocarSenha')) { olhinho('ckrTrocaS1'); olhinho('ckrTrocaS2'); $p('ckrTrocarSenha').onclick = trocarMinhaSenha; }
+    if (ehAdmin) { $p('ckrAdmin').onclick = listarTodosPedidos; $p('ckrAdminTaxas').onclick = editarTaxas; $p('ckrAdminProntos').onclick = listarProntos; $p('ckrAdminSenha').onclick = senhaCliente; }
     if (!anonimo) await buscarAutomatico();
     await listarPedidos();
   }
+  /* Cliente logado troca a própria senha (ex.: depois de entrar com a senha provisória que a CKR passou) */
+  async function trocarMinhaSenha() {
+    const msg = $p('ckrTrocaMsg'), fala = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.style.background = ok ? '#dff5e7' : '#fde2e2'; };
+    const a = $p('ckrTrocaS1').value, b = $p('ckrTrocaS2').value;
+    if (a.length < 6) return fala('A nova senha precisa ter pelo menos 6 caracteres.', false);
+    if (a !== b) return fala('As duas senhas não são iguais. Digite de novo.', false);
+    const btn = $p('ckrTrocarSenha'); btn.disabled = true;
+    const { error } = await sb.auth.updateUser({ password: a });
+    btn.disabled = false;
+    if (error) return fala(/reauth|recent|nonce/i.test(error.message) ? 'Por segurança, saia da conta, entre de novo e tente trocar a senha em seguida.' : /same|different/i.test(error.message) ? 'A nova senha precisa ser diferente da atual.' : 'Não foi possível trocar a senha: ' + error.message, false);
+    $p('ckrTrocaS1').value = ''; $p('ckrTrocaS2').value = '';
+    fala('✅ Senha alterada com sucesso! Use a nova senha nos próximos acessos.', true);
+  }
+
+  /* Admin: define uma nova senha para um cliente (função ckr_admin_definir_senha), para quem não recebe o e-mail de recuperação */
+  function senhaAleatoria() {
+    const alfa = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = new Uint8Array(8);
+    crypto.getRandomValues(b);
+    return Array.from(b, x => alfa[x % alfa.length]).join('');
+  }
+  function senhaCliente() {
+    const area = $p('ckrPedidosLista'); if (!ehAdmin) return;
+    area.innerHTML = `<h3>Senha de cliente</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button>
+      <div class="ckr-card"><p>Use quando o cliente não recebe o e-mail de recuperação. Você define uma senha provisória e passa para ele pelo WhatsApp.</p>
+        <label>E-mail da conta do cliente</label><input id="ckrSEmail" type="email" autocomplete="off" placeholder="cliente@exemplo.com">
+        <label>Nova senha (mínimo 6 caracteres)</label><input id="ckrSSenha" type="text" autocomplete="off">
+        <div class="ckr-botoes"><button class="sec" id="ckrSGerar">Gerar senha</button><button class="verde" id="ckrSSalvar">Definir senha do cliente</button></div>
+        <div id="ckrSMsg" class="ckr-msg" hidden></div></div>`;
+    $p('ckrVoltarMeus').onclick = renderConta;
+    $p('ckrSSenha').value = senhaAleatoria();
+    $p('ckrSGerar').onclick = () => { $p('ckrSSenha').value = senhaAleatoria(); };
+    $p('ckrSSalvar').onclick = async () => {
+      const msg = $p('ckrSMsg'), fala = (t, ok) => { msg.hidden = false; msg.textContent = t; msg.style.background = ok ? '#dff5e7' : '#fde2e2'; };
+      const email = $p('ckrSEmail').value.trim(), senha = $p('ckrSSenha').value;
+      if (!email) return fala('Digite o e-mail do cliente.', false);
+      if (senha.length < 6) return fala('A senha precisa ter pelo menos 6 caracteres.', false);
+      if (!confirm('Trocar a senha de ' + email + '? A senha antiga deixa de funcionar.')) return;
+      const btn = $p('ckrSSalvar'); btn.disabled = true;
+      const { data, error } = await sb.rpc('ckr_admin_definir_senha', { p_email: email, p_senha: senha });
+      btn.disabled = false;
+      if (error) return fala(/function|schema cache/i.test(error.message) ? 'Falta ativar no banco: rode o SQL_ADMIN_SENHA no Supabase.' : 'Não foi possível trocar: ' + error.message, false);
+      if (data && data.erro === 'nao_encontrado') return fala('Nenhuma conta com este e-mail. Confira como o cliente se cadastrou.', false);
+      if (data && data.erro === 'conta_admin') return fala('Esta é uma conta de administrador e não pode ser alterada por aqui.', false);
+      if (data && data.erro === 'senha_curta') return fala('A senha precisa ter pelo menos 6 caracteres.', false);
+      if (!data || !data.ok) return fala('Não foi possível trocar a senha.', false);
+      const texto = 'Olá! Sua senha de acesso ao site da CKR Colchões foi redefinida.\n\nE-mail: ' + data.email + '\nSenha provisória: ' + senha + '\n\nAcesse ' + location.origin + location.pathname + ' e toque em "Minha conta / Pedidos" para entrar.';
+      fala('✅ Senha definida para ' + data.email + '.\n\nSenha: ' + senha, true);
+      msg.insertAdjacentHTML('afterend', '<div class="ckr-botoes"><button id="ckrSCopiar">Copiar mensagem para o cliente</button></div>');
+      $p('ckrSCopiar').onclick = () => copiar(texto, 'Mensagem copiada! Cole no WhatsApp do cliente.');
+    };
+  }
+
   /* Ao abrir a conta: puxa sozinho as compras da loja cadastradas com o mesmo e-mail (função ckr_buscar_pedidos_automatico) */
   async function buscarAutomatico() {
     try {
