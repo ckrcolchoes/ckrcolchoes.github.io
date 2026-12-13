@@ -364,6 +364,16 @@ body.comrel section{scroll-margin-top:170px}
 #rOut .re span{font-size:11px;padding:6px 9px;border-radius:30px;background:#e4e8f0;color:#647086}
 #rOut .re span.ok{background:#dff5e7;color:#126b36;font-weight:800}
 #ckrContaBtn{display:none}
+/* Janelinha do brinde (fica aberta; some só enquanto a do D-20 aparece) */
+.brinde{position:fixed;left:16px;bottom:16px;z-index:34;display:flex;align-items:center;background:var(--navy);color:#fff;border-radius:16px;box-shadow:0 10px 30px #0008;border:2px solid var(--wa);transform:translateY(140%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.8,.2,1) .3s,opacity .3s .3s;max-width:min(300px,calc(100vw - 100px))}
+.brinde.on{transform:none;opacity:1;pointer-events:auto}
+.brinde.off{transition-delay:0s}
+.brinde .mb{display:flex;gap:10px;align-items:center;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:9px 14px 9px 10px;text-align:left}
+.brinde .ic{font-size:30px;line-height:1;flex:none}
+.brinde span.t{display:grid;line-height:1.25}
+.brinde small{color:#7be3a4;font-weight:800;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.brinde b{font-size:14px}
+.brinde em{font-style:normal;font-size:12px;opacity:.9}
 .tl.instlnk{background:var(--gold);color:#1a1200;padding:3px 12px;border-radius:99px;font-weight:800}
 @media(max-width:620px){.top{padding:8px 10px;font-size:12px}.topmsg{display:block;width:100%}.tnav{width:100%;justify-content:space-between}.tl{font-size:12px}}
 </style>
@@ -986,6 +996,19 @@ function desenhar(anim){
   document.addEventListener("keydown",e=>{if(e.key=="Escape"&&el.classList.contains("on"))fecha()});
 
   iniciaMini();                                         // não abre o popup grande ao entrar: só a janelinha pequena embaixo (o cliente clica nela para ver a oferta completa)
+})();
+/* ---------- Janelinha do brinde: fica sempre aberta, menos enquanto a janelinha do D-20 está na tela ---------- */
+(function(){
+  const c=Object.assign({ativo:true,titulo:"Brinde grátis",linha1:"2 travesseiros de brinde",linha2:"na compra do conjunto Box Casal (base + colchão)",ate:""},typeof BRINDE!=="undefined"?BRINDE:{});
+  if(!c.ativo||(c.ate&&!vivo(c.ate)))return;
+  const b=document.createElement("div");b.className="brinde";b.id="brinde";
+  b.innerHTML=`<button type="button" class="mb" aria-label="${c.linha1} ${c.linha2}"><span class="ic" aria-hidden="true">🎁</span><span class="t"><small>${c.titulo}</small><b>${c.linha1}</b><em>${c.linha2}</em></span></button>`;
+  document.body.appendChild(b);
+  b.querySelector(".mb").onclick=()=>window.open(wa("Olá! Quero saber da promoção: "+c.linha1+" "+c.linha2+"."),"_blank","noopener");
+  const mini=$("ofmini");
+  const atualiza=()=>{const dz=mini&&mini.classList.contains("on");b.classList.toggle("on",!dz);b.classList.toggle("off",!!dz)};
+  if(mini)new MutationObserver(atualiza).observe(mini,{attributes:true,attributeFilter:["class"]});
+  atualiza();
 })();
 $("cartbtn").onclick=()=>{agendaPag();$("dr").classList.add("on");desenhar();};$("drx").onclick=()=>$("dr").classList.remove("on");
 desenhar();
