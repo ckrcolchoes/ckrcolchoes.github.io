@@ -11,7 +11,7 @@ const LOJA = {
 // Abaixo disso, o pedido vira retirada na loja.
 const ENTREGA_MIN = 500;
 
-// Desconto da Black Friday em %. Coloque 0 para desligar a promoção.
+// Desconto da promoção em %. Coloque 0 para desligar a promoção.
 // Os preços abaixo são os da tabela de estoque; o desconto é aplicado sobre eles.
 // Para um produto ter desconto diferente, coloque  desconto: NUMERO  nele
 // (desconto: 0 = sem desconto). Sem esse campo, vale o desconto geral abaixo.
@@ -23,7 +23,7 @@ const DESCONTO = 25;
 //  TEMPO DA PROMOÇÃO (só você edita aqui; o cliente não vê este arquivo na tela)
 //  Formato: "AAAA-MM-DDTHH:MM:00-03:00"  (-03:00 = horário de Fortaleza)
 // ------------------------------------------------------------
-const PROMO_FIM = "2026-12-26T13:00:00-03:00";   // quando a Black Friday acaba. "" = sem prazo
+const PROMO_FIM = "2026-12-26T13:00:00-03:00";   // quando a promoção acaba. "" = sem prazo
 const PROMO_RELOGIO = true;                       // true mostra o relógio no topo; false esconde
 const PROMO_TITULO = "OFERTA DE NATAL termina em";
 const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, os descontos desligam sozinhos
@@ -35,7 +35,7 @@ const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, o
 const BANNER_SEGUNDOS = 3;
 
 // ------------------------------------------------------------
-//  OFERTA EM DESTAQUE (janelinha pequena embaixo; clicando nela abre a oferta completa)
+//  OFERTA EM DESTAQUE (popup ao abrir o site + mini no canto)
 //  produto: nome EXATO do produto na lista abaixo
 //  mini*: tempos em segundos
 // ------------------------------------------------------------
@@ -47,23 +47,11 @@ const OFERTA = {
   condicao: "Válido até 24/12",                // texto extra opcional (ex.: "Válido até domingo")
   ate: "2026-12-24T18:00:00-03:00",                     // fim da oferta em destaque. Ex.: "2026-11-27T23:59:00-03:00". "" = sem prazo
   rodape: "Enquanto durar o estoque · Entrega grátis em Fortaleza acima de R$ 500",
-  umaVezPorSessao: true,       // (não usado: o popup grande não abre mais sozinho)
-  miniInicio: 5,               // a janelinha da oferta aparece embaixo após X s da abertura do site
+  umaVezPorSessao: true,       // false = o popup grande abre em toda visita/recarga
+  miniInicio: 8,               // depois de fechar o popup, o mini aparece após X s
   miniDuracao: 12,             // o mini fica X s na tela
   miniIntervalo: 30,           // pausa de X s até o mini voltar
   miniVezes: 4                 // quantas vezes o mini aparece; depois some de vez
-};
-
-// ------------------------------------------------------------
-//  JANELINHA DO BRINDE (fica sempre aberta embaixo; só se esconde enquanto a janelinha da oferta aparece)
-//  ativo: false desliga | ate: data final, ex.: "2026-12-31T23:59:00-03:00" ("" = sem prazo)
-// ------------------------------------------------------------
-const BRINDE = {
-  ativo: true,
-  titulo: "Brinde grátis",
-  linha1: "2 travesseiros de brinde",
-  linha2: "na compra do conjunto Box Casal (base + colchão)",
-  ate: ""
 };
 
 // ------------------------------------------------------------
