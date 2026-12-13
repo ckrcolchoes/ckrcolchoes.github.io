@@ -55,6 +55,18 @@ const OFERTA = {
 };
 
 // ------------------------------------------------------------
+//  JANELINHA DO BRINDE (fica sempre aberta embaixo; só se esconde enquanto a janelinha da oferta aparece)
+//  ativo: false desliga | ate: data final, ex.: "2026-12-31T23:59:00-03:00" ("" = sem prazo)
+// ------------------------------------------------------------
+const BRINDE = {
+  ativo: true,
+  titulo: "Brinde grátis",
+  linha1: "2 travesseiros de brinde",
+  linha2: "na compra do conjunto Box Casal (base + colchão)",
+  ate: ""
+};
+
+// ------------------------------------------------------------
 //  TEMA DECORATIVO DA ÉPOCA (Natal, Páscoa...)  - enfeita o banner do topo do site
 //  Liga sozinho em "de" e desliga sozinho em "ate". Para desligar já: apague o bloco ou coloque ate no passado.
 //  fundo: foto de fundo do banner | imagem: foto/gif animado ao lado do texto
