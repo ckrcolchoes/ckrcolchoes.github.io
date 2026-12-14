@@ -370,7 +370,8 @@ body.comrel section{scroll-margin-top:170px}
 .tl{background:none;border:0;color:#fff;font:inherit;font-size:13px;cursor:pointer;padding:4px 2px;white-space:nowrap}
 .tl:hover,.tl[aria-expanded="true"]{color:var(--gold)}
 .tl u{text-underline-offset:3px;color:var(--sky)}
-.tpanel{position:fixed;z-index:60;width:min(340px,calc(100vw - 16px));background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 14px 40px #0006;border:1px solid #8884;padding:16px;display:grid;gap:9px}
+.tpanel{position:fixed;z-index:60;width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 14px 40px #0006;border:1px solid #8884;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;overflow:hidden}
+.tpanel>*{min-width:0}
 .tpanel[hidden]{display:none}
 .tpanel p{font-size:13px;color:var(--muted);margin:0}
 .tpanel input{width:100%;padding:11px;border:1px solid #8886;border-radius:9px;font:inherit;background:var(--bg);color:var(--ink)}
