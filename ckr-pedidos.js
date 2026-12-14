@@ -34,22 +34,42 @@
     if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
     const idx = Math.max(0, STATUS.findIndex(x => x[0] === normStatus(status))), n = STATUS.length - 1;
     const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-l1">${escapeHtml(s[1].split(' ')[0])}</span><span class="ckr-tr-l2">${escapeHtml(s[1].split(' ').slice(1).join(' '))}</span></span>`).join('');
-    return `<div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%;--st:${(100 / n).toFixed(4)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div>`;
+    return `<div class="ckr-trw"><div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%;--st:${(100 / n).toFixed(4)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div><span class="ckr-seta e" aria-hidden="true">‹</span><span class="ckr-seta d" aria-hidden="true">›</span></div>`;
   }
   const LEGADO = { pedido_enviado: 'saiu_para_entrega' };   // pedidos antigos na etapa 'Enviado' passam a valer como 'Em Transporte'
   const normStatus = (s) => LEGADO[s] || s;
   const statusNome = (s) => ([...STATUS, STATUS_CANC].find(x => x[0] === normStatus(s)) || [s, s || 'Em processamento'])[1];
-  // No celular a trilha fica mais comprida que a tela: ao aparecer, rola para deixar o caminhão à vista
+  // Trilha mais comprida que a tela: rola até o caminhão e mostra setas nos lados que têm mais conteúdo
   (function () {
+    const marca = (t) => {
+      const w = t.parentElement;
+      w.classList.toggle('pe', t.scrollLeft > 4);
+      w.classList.toggle('pd', t.scrollLeft + t.clientWidth < t.scrollWidth - 4);
+    };
     const ajusta = () => document.querySelectorAll('.ckr-tr').forEach(t => {
       const pista = t.querySelector('.ckr-tr-pista');
-      if (!pista || !pista.offsetWidth || t.scrollWidth <= t.clientWidth + 2 || t.dataset.rolou) return;
-      t.dataset.rolou = '1';
-      const p = parseFloat(pista.style.getPropertyValue('--p')) || 0;
-      t.scrollLeft = pista.offsetLeft + pista.offsetWidth * p / 100 - t.clientWidth / 2;
+      if (!pista || !pista.offsetWidth) return;
+      if (!t.dataset.ok) {
+        t.dataset.ok = '1';
+        t.addEventListener('scroll', () => marca(t), { passive: true });
+      }
+      if (!t.dataset.rolou && t.scrollWidth > t.clientWidth + 2) {
+        t.dataset.rolou = '1';
+        const p = parseFloat(pista.style.getPropertyValue('--p')) || 0;
+        const ini = pista.getBoundingClientRect().left - t.getBoundingClientRect().left + t.scrollLeft;
+        t.scrollLeft = ini + pista.offsetWidth * p / 100 - t.clientWidth / 2;
+      }
+      marca(t);
     });
     let tm = null;
     new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(ajusta, 80); }).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(ajusta, 120); });
+    document.addEventListener('click', (ev) => {
+      const sa = ev.target.closest && ev.target.closest('.ckr-seta');
+      if (!sa) return;
+      const t = sa.parentElement.querySelector('.ckr-tr');
+      t.scrollBy({ left: (sa.classList.contains('d') ? 1 : -1) * t.clientWidth * 0.6, behavior: 'smooth' });
+    });
   })();
 
   const style = document.createElement('style');
@@ -89,11 +109,20 @@
   @keyframes ckrTrGo{from{left:0}to{left:var(--p)}}
   @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-3px)}}
   @keyframes ckrTrPt{from{background:#fff;border-color:#cdd4e1;transform:scale(.8)}to{background:#1faa59;border-color:#1faa59;transform:scale(1)}}
-  .ckr-tr{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-  .ckr-tr-pista{min-width:470px;margin-bottom:58px}
+  .ckr-tr{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+  .ckr-tr::-webkit-scrollbar{display:none}
+  .ckr-tr-pista{min-width:360px;margin-left:22px;margin-right:22px;margin-bottom:58px}
+  .ckr-trw{position:relative}
+  .ckr-seta{position:absolute;top:33px;width:26px;height:26px;border-radius:50%;background:#1e4fa3;color:#fff;font-size:20px;font-weight:700;line-height:23px;text-align:center;cursor:pointer;box-shadow:0 2px 6px #0005;display:none;z-index:3;user-select:none;-webkit-user-select:none}
+  .ckr-seta.e{left:0} .ckr-seta.d{right:0}
+  .ckr-trw.pe .ckr-seta.e,.ckr-trw.pd .ckr-seta.d{display:block}
+  .ckr-seta.d{animation:ckrSeta 1s ease-in-out infinite alternate}
+  .ckr-seta.e{animation:ckrSetaE 1s ease-in-out infinite alternate}
+  @keyframes ckrSeta{from{transform:translateX(0)}to{transform:translateX(3px)}}
+  @keyframes ckrSetaE{from{transform:translateX(0)}to{transform:translateX(-3px)}}
   .ckr-tr-lab.b{top:17px}
   .ckr-tr-lab.b::before{display:none}
-  @media (prefers-reduced-motion:reduce){.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){.ckr-seta,.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-senha{position:relative} #ckrContaPainel .ckr-senha input{padding-right:48px}
   #ckrContaPainel .ckr-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:36px;padding:0!important;background:transparent!important;color:#647086!important;font-size:19px;line-height:1;border-radius:8px}
