@@ -13,12 +13,13 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const STATUS = [
-    ['aguardando_pagamento', 'Aguardando confirmação do pagamento'],
-    ['pagamento_aprovado', 'Pagamento aprovado'],
-    ['pedido_faturado', 'Pedido faturado'],
-    ['pedido_enviado', 'Pedido enviado'],
-    ['saiu_para_entrega', 'Saiu para entrega'],
-    ['pedido_entregue', 'Pedido entregue']
+    ['aguardando_pagamento', '📝 Pedido Recebido'],
+    ['pagamento_aprovado', '✅ Pedido Confirmado'],
+    ['em_producao', '🏭 Em Produção'],
+    ['pedido_faturado', '📄 Faturado'],
+    ['pronto_entrega', '📦 Pronto para Entrega'],
+    ['saiu_para_entrega', '🚚 Em Transporte'],
+    ['pedido_entregue', '🎉 Entregue']
   ];
   let sessao = null, ehAdmin = false, pedidoAtual = null;
   let recuperando = /type=recovery/.test(location.hash + location.search);   // chegou pelo link do e-mail de recuperação de senha
@@ -27,16 +28,17 @@
   const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dataHora = (v) => v ? new Date(v).toLocaleString('pt-BR') : '';
   const STATUS_CANC = ['cancelado', 'Pedido cancelado'];   // fora da linha do tempo; só aparece como aviso e no seletor do admin
-  const ETAPAS_CURTAS = ['Aguardando pagamento', 'Pagamento aprovado', 'Faturado', 'Enviado', 'Saiu para entrega', 'Entregue'];
   const CAMINHAO = '<svg viewBox="0 0 32 20" aria-hidden="true"><rect x="1" y="3" width="17" height="11" rx="1.5" fill="#1e4fa3"/><path d="M18 6h7l5 5v3H18z" fill="#2f6fd6"/><path d="M20 7.5h4.3l3 3H20z" fill="#cfe3ff"/><circle cx="8" cy="16" r="2.6" fill="#16203a"/><circle cx="24" cy="16" r="2.6" fill="#16203a"/><circle cx="8" cy="16" r="1" fill="#fff"/><circle cx="24" cy="16" r="1" fill="#fff"/></svg>';
   // Trilha com caminhãozinho: o caminhão anda pela linha até a etapa atual do pedido
   function trilha(status) {
     if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
-    const idx = Math.max(0, STATUS.findIndex(x => x[0] === status)), n = STATUS.length - 1;
-    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}">${escapeHtml(ETAPAS_CURTAS[i] || s[1])}</span>`).join('');
-    return `<div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div>`;
+    const idx = Math.max(0, STATUS.findIndex(x => x[0] === normStatus(status))), n = STATUS.length - 1;
+    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-em">${escapeHtml(s[1].split(' ')[0])}</span>${escapeHtml(s[1].split(' ').slice(1).join(' '))}</span>`).join('');
+    return `<div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%;--st:${(100 / n).toFixed(4)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div>`;
   }
-  const statusNome = (s) => ([...STATUS, STATUS_CANC].find(x => x[0] === s) || [s, s || 'Em processamento'])[1];
+  const LEGADO = { pedido_enviado: 'saiu_para_entrega' };   // pedidos antigos na etapa 'Enviado' passam a valer como 'Em Transporte'
+  const normStatus = (s) => LEGADO[s] || s;
+  const statusNome = (s) => ([...STATUS, STATUS_CANC].find(x => x[0] === normStatus(s)) || [s, s || 'Em processamento'])[1];
 
   const style = document.createElement('style');
   style.textContent = `
@@ -58,15 +60,18 @@
   #ckrContaPainel .ckr-etapa{font-size:11px;padding:7px 9px;border-radius:30px;background:#edf0f5;color:#647086}
   #ckrContaPainel .ckr-etapa.ok{background:#dff5e7;color:#126b36;font-weight:800}
   .ckr-tr{margin:10px 0 4px;padding:0 2px}
-  .ckr-tr-pista{position:relative;height:6px;margin:34px 24px 54px;border-radius:6px;background:#e4e8f0}
+  .ckr-tr-pista{position:relative;height:6px;margin:34px 26px 96px;border-radius:6px;background:#e4e8f0}
   .ckr-tr-fill{position:absolute;left:0;top:0;height:100%;border-radius:6px;background:linear-gradient(90deg,#1faa59,#34d27c);width:var(--p);animation:ckrTrFill 1.8s cubic-bezier(.4,0,.2,1) both}
   .ckr-tr-truck{position:absolute;top:-28px;left:var(--p);width:36px;margin-left:-18px;animation:ckrTrGo 1.8s cubic-bezier(.4,0,.2,1) both}
   .ckr-tr-truck svg{display:block;width:36px;height:auto;animation:ckrTrQuica .32s ease-in-out 6 alternate}
   .ckr-tr-truck.fim svg{animation:none}
-  .ckr-tr-pt{position:absolute;top:50%;left:calc(var(--i) * 20%);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;background:#fff;border:3px solid #cdd4e1;color:#fff;font-size:10px;font-weight:900;line-height:12px;text-align:center}
+  .ckr-tr-pt{position:absolute;top:50%;left:calc(var(--i) * var(--st));width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;background:#fff;border:3px solid #cdd4e1;color:#fff;font-size:10px;font-weight:900;line-height:12px;text-align:center}
   .ckr-tr-pt.ok{background:#1faa59;border-color:#1faa59;animation:ckrTrPt .35s ease both;animation-delay:calc(var(--i) * .36s)}
   .ckr-tr-pt.ok::after{content:"✓"}
-  .ckr-tr-lab{position:absolute;top:17px;left:calc(var(--i) * 20%);width:54px;margin-left:-27px;text-align:center;font-size:9.5px;line-height:1.15;color:#7a8499}
+  .ckr-tr-lab{position:absolute;top:17px;left:calc(var(--i) * var(--st));width:calc(var(--st) * 2);margin-left:calc(var(--st) * -1);text-align:center;font-size:10px;line-height:1.15;color:#7a8499}
+  .ckr-tr-em{display:block;font-size:15px;line-height:1.2}
+  .ckr-tr-lab.b{top:50px}
+  .ckr-tr-lab.b::before{content:"";position:absolute;left:50%;top:-13px;width:1px;height:11px;background:#cdd4e1}
   .ckr-tr-lab.ok{color:#126b36;font-weight:700}
   .ckr-tr-lab.atual{color:#1e4fa3;font-weight:900}
   @keyframes ckrTrFill{from{width:0}to{width:var(--p)}}
@@ -275,7 +280,7 @@
           ? `<p>✅ Já está na conta de <b>${escapeHtml(p.resgatado_email || 'cliente')}</b> (${dataHora(p.resgatado_em)}).</p><p>Código (já usado, não vale mais): <b style="font-size:18px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p><div class="ckr-botoes"><button class="sec" data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button></div>`
           : `<p>Código: <b style="font-size:20px;letter-spacing:2px">${escapeHtml(fmtCod(p.codigo))}</b></p>
              <div class="ckr-botoes"><button data-cp-cod="${escapeHtml(p.numero)}">Copiar código</button><button data-cp-msg="${escapeHtml(p.numero)}">Copiar mensagem para o cliente</button><button class="sec" data-novo="${escapeHtml(p.numero)}">Gerar novo código</button><button class="sec" data-edit="${escapeHtml(p.numero)}">Editar e-mail/telefone</button><button class="sec" data-del="${escapeHtml(p.numero)}">Excluir</button></div>
-             <label>Etapa do pedido (ainda não resgatado)</label><select data-etapa="${escapeHtml(p.numero)}">${[...STATUS, STATUS_CANC].map(x => `<option value="${x[0]}" ${p.status === x[0] ? 'selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select> <button class="verde" data-etapa-salvar="${escapeHtml(p.numero)}">Salvar etapa</button>`}
+             <label>Etapa do pedido (ainda não resgatado)</label><select data-etapa="${escapeHtml(p.numero)}">${[...STATUS, STATUS_CANC].map(x => `<option value="${x[0]}" ${normStatus(p.status) === x[0] ? 'selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select> <button class="verde" data-etapa-salvar="${escapeHtml(p.numero)}">Salvar etapa</button>`}
         </article>`).join('') : '<p>Nenhuma compra da loja cadastrada.</p>');
     const por = n => lista.find(x => x.numero === n);
     $p('ckrVoltarMeus').onclick = renderConta;
@@ -412,7 +417,7 @@
     area.innerHTML = '<p>Carregando pedidos da loja…</p>';
     const { data, error } = await sb.from('pedidos').select('id,numero,nome_cliente,email_cliente,total,status,pagamento_status,tipo_entrega,created_at').order('created_at', { ascending: false }).limit(150);
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro no painel: ${escapeHtml(error.message)}</div>`; return; }
-    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button> <button class="sec" id="ckrSyncEstoque">Sincronizar estoque com produtos.js</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
+    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button> <button class="sec" id="ckrSyncEstoque">Sincronizar estoque com produtos.js</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${normStatus(p.status)===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
     $p('ckrVoltarMeus').onclick = renderConta;
     $p('ckrSyncEstoque').onclick = async (ev) => {
       const b = ev.target; b.disabled = true; b.textContent = 'Sincronizando…';
