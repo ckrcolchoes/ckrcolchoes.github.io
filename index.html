@@ -425,9 +425,8 @@ body.comrel section{scroll-margin-top:170px}
 </div>
 <div class="tpanel" id="pRast" role="dialog" aria-label="Rastrear pedido" hidden>
   <b>Rastrear pedido</b>
-  <p>Digite o número do pedido (ex.: CKR1234567890) e o e-mail ou telefone usado na compra.</p>
+  <p>Digite o número do pedido (ex.: CKR1234567890). Não precisa entrar na conta.</p>
   <input id="rNum" placeholder="Número do pedido" autocomplete="off" autocapitalize="characters">
-  <input id="rCont" placeholder="E-mail ou telefone da compra" autocomplete="off">
   <button type="button" class="btn dark" id="rGo">Buscar</button>
   <div id="rOut" aria-live="polite"></div>
 </div>
@@ -957,19 +956,19 @@ function desenhar(anim){
       $("tOla").textContent="👤 Olá, "+nome;$("tOla2").textContent="minha conta"}
     else{$("tOla").textContent="👤 Olá, visitante";$("tOla2").textContent="entre ou cadastre-se"}};
 
-  /* Rastrear pedido: número + e-mail/telefone, sem precisar entrar na conta */
+  /* Rastrear pedido: só o número do pedido, sem precisar entrar na conta */
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function buscar(){
-    const out=$("rOut"),n=$("rNum").value.trim(),c=$("rCont").value.trim();
-    if(!n||!c){out.innerHTML='<div class="rm">Preencha o número do pedido e o e-mail ou telefone da compra.</div>';return}
+    const out=$("rOut"),n=$("rNum").value.trim();
+    if(!n){out.innerHTML='<div class="rm">Digite o número do pedido.</div>';return}
     if(!window.CKR){out.innerHTML='<div class="rm">Serviço de rastreio indisponível agora. Fale com a gente pelo WhatsApp.</div>';return}
     out.innerHTML='<div class="rm">Buscando…</div>';$("rGo").disabled=true;
-    const r=await window.CKR.rastrear(n,c);$("rGo").disabled=false;
+    const r=await window.CKR.rastrear(n);$("rGo").disabled=false;
     if(r.erro){out.innerHTML='<div class="rm">'+esc(r.erro)+'</div>';return}
     out.innerHTML='<div class="rm"><b>Pedido '+esc(r.numero)+'</b><br>'+esc(r.statusNome)+(r.data?'<br><small>Feito em '+esc(r.data)+'</small>':'')+'</div>'+r.etapas;
   }
   $("rGo").onclick=buscar;
-  ["rNum","rCont"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key=="Enter")buscar()}));
+  $("rNum").addEventListener("keydown",e=>{if(e.key=="Enter")buscar()});
 })();
 /* ---------- Oferta em destaque (só a janelinha pequena embaixo; o popup grande abre ao clicar nela) ---------- */
 (function(){
