@@ -89,12 +89,10 @@
   @keyframes ckrTrGo{from{left:0}to{left:var(--p)}}
   @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-3px)}}
   @keyframes ckrTrPt{from{background:#fff;border-color:#cdd4e1;transform:scale(.8)}to{background:#1faa59;border-color:#1faa59;transform:scale(1)}}
-  @media (max-width:640px){
-    .ckr-tr{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-    .ckr-tr-pista{min-width:470px;margin-bottom:58px}
-    .ckr-tr-lab.b{top:17px}
-    .ckr-tr-lab.b::before{display:none}
-  }
+  .ckr-tr{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .ckr-tr-pista{min-width:470px;margin-bottom:58px}
+  .ckr-tr-lab.b{top:17px}
+  .ckr-tr-lab.b::before{display:none}
   @media (prefers-reduced-motion:reduce){.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-senha{position:relative} #ckrContaPainel .ckr-senha input{padding-right:48px}
