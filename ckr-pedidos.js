@@ -13,13 +13,13 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   const STATUS = [
-    ['aguardando_pagamento', '📝 Pedido Recebido'],
-    ['pagamento_aprovado', '✅ Pedido Confirmado'],
-    ['em_producao', '🏭 Em Produção'],
-    ['pedido_faturado', '📄 Faturado'],
-    ['pronto_entrega', '📦 Pronto para Entrega'],
-    ['saiu_para_entrega', '🚚 Em Transporte'],
-    ['pedido_entregue', '🎉 Entregue']
+    ['aguardando_pagamento', 'Pedido Recebido'],
+    ['pagamento_aprovado', 'Pedido Confirmado'],
+    ['em_producao', 'Em Produção'],
+    ['pedido_faturado', 'Faturado'],
+    ['pronto_entrega', 'Pronto para Entrega'],
+    ['saiu_para_entrega', 'Em Transporte'],
+    ['pedido_entregue', 'Entregue']
   ];
   let sessao = null, ehAdmin = false, pedidoAtual = null;
   let recuperando = /type=recovery/.test(location.hash + location.search);   // chegou pelo link do e-mail de recuperação de senha
@@ -33,7 +33,7 @@
   function trilha(status) {
     if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
     const idx = Math.max(0, STATUS.findIndex(x => x[0] === normStatus(status))), n = STATUS.length - 1;
-    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-em">${escapeHtml(s[1].split(' ')[0])}</span>${escapeHtml(s[1].split(' ').slice(1).join(' '))}</span>`).join('');
+    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-l1">${escapeHtml(s[1].split(' ')[0])}</span><span class="ckr-tr-l2">${escapeHtml(s[1].split(' ').slice(1).join(' '))}</span></span>`).join('');
     return `<div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%;--st:${(100 / n).toFixed(4)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div>`;
   }
   const LEGADO = { pedido_enviado: 'saiu_para_entrega' };   // pedidos antigos na etapa 'Enviado' passam a valer como 'Em Transporte'
@@ -63,20 +63,19 @@
   .ckr-tr-pista{position:relative;height:6px;margin:34px 26px 96px;border-radius:6px;background:#e4e8f0}
   .ckr-tr-fill{position:absolute;left:0;top:0;height:100%;border-radius:6px;background:linear-gradient(90deg,#1faa59,#34d27c);width:var(--p);animation:ckrTrFill 1.8s cubic-bezier(.4,0,.2,1) both}
   .ckr-tr-truck{position:absolute;top:-28px;left:var(--p);width:36px;margin-left:-18px;animation:ckrTrGo 1.8s cubic-bezier(.4,0,.2,1) both}
-  .ckr-tr-truck svg{display:block;width:36px;height:auto;animation:ckrTrQuica .32s ease-in-out 6 alternate}
-  .ckr-tr-truck.fim svg{animation:none}
+  .ckr-tr-truck svg{display:block;width:36px;height:auto;animation:ckrTrQuica .45s ease-in-out infinite alternate}
   .ckr-tr-pt{position:absolute;top:50%;left:calc(var(--i) * var(--st));width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;background:#fff;border:3px solid #cdd4e1;color:#fff;font-size:10px;font-weight:900;line-height:12px;text-align:center}
   .ckr-tr-pt.ok{background:#1faa59;border-color:#1faa59;animation:ckrTrPt .35s ease both;animation-delay:calc(var(--i) * .36s)}
   .ckr-tr-pt.ok::after{content:"✓"}
   .ckr-tr-lab{position:absolute;top:17px;left:calc(var(--i) * var(--st));width:calc(var(--st) * 2);margin-left:calc(var(--st) * -1);text-align:center;font-size:10px;line-height:1.15;color:#7a8499}
-  .ckr-tr-em{display:block;font-size:15px;line-height:1.2}
+  .ckr-tr-l1,.ckr-tr-l2{display:block}
   .ckr-tr-lab.b{top:50px}
   .ckr-tr-lab.b::before{content:"";position:absolute;left:50%;top:-13px;width:1px;height:11px;background:#cdd4e1}
   .ckr-tr-lab.ok{color:#126b36;font-weight:700}
   .ckr-tr-lab.atual{color:#1e4fa3;font-weight:900}
   @keyframes ckrTrFill{from{width:0}to{width:var(--p)}}
   @keyframes ckrTrGo{from{left:0}to{left:var(--p)}}
-  @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+  @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-3px)}}
   @keyframes ckrTrPt{from{background:#fff;border-color:#cdd4e1;transform:scale(.8)}to{background:#1faa59;border-color:#1faa59;transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
