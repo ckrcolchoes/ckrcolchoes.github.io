@@ -155,11 +155,11 @@
   const avisaTopo = () => { if (typeof window.ckrSessaoMudou === 'function') window.ckrSessaoMudou(sessao && sessao.user && !sessao.user.is_anonymous && sessao.user.email ? sessao.user : null); };
   window.CKR = {
     abrirConta: abrir,
-    /* Rastreio público: o banco só responde se o número do pedido E o e-mail/telefone baterem (função ckr_rastrear_pedido) */
-    rastrear: async (numero, contato) => {
-      const { data, error } = await sb.rpc('ckr_rastrear_pedido', { p_numero: String(numero || '').trim().toUpperCase(), p_contato: String(contato || '').trim() });
+    /* Rastreio público: só o número do pedido (função ckr_rastrear_pedido(p_numero) no banco; devolve apenas número, etapa e data) */
+    rastrear: async (numero) => {
+      const { data, error } = await sb.rpc('ckr_rastrear_pedido', { p_numero: String(numero || '').trim().toUpperCase() });
       if (error) return { erro: /function|schema cache/i.test(error.message) ? 'O rastreio ainda não foi ativado no banco. Fale com a CKR pelo WhatsApp.' : 'Não foi possível consultar agora. Tente de novo ou fale com a CKR pelo WhatsApp.' };
-      if (!data || !data.numero) return { erro: 'Pedido não encontrado. Confira o número e o e-mail ou telefone usados na compra.' };
+      if (!data || !data.numero) return { erro: 'Pedido não encontrado. Confira o número do pedido e tente de novo.' };
       const etapas = trilha(data.status);
       return { numero: data.numero, statusNome: statusNome(data.status), data: data.created_at ? new Date(data.created_at).toLocaleDateString('pt-BR') : '', etapas };
     }
