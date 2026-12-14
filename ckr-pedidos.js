@@ -33,7 +33,8 @@
   function trilha(status) {
     if (status === 'cancelado') return '<div class="ckr-etapas"><span class="ckr-etapa" style="background:#fde2e2;color:#a11d1d;font-weight:800">✕ Pedido cancelado</span></div>';
     const idx = Math.max(0, STATUS.findIndex(x => x[0] === normStatus(status))), n = STATUS.length - 1;
-    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-l1">${escapeHtml(s[1].split(' ')[0])}</span><span class="ckr-tr-l2">${escapeHtml(s[1].split(' ').slice(1).join(' '))}</span></span>`).join('');
+    const CURTO = ['Recebido', 'Confirmado', 'Produção', 'Faturado', 'Pronto', 'Transporte', 'Entregue'];
+    const pts = STATUS.map((s, i) => `<span class="ckr-tr-pt ${i <= idx ? 'ok' : ''}" style="--i:${i}" title="${escapeHtml(s[1])}"></span><span class="ckr-tr-lab ${i % 2 ? 'b' : ''} ${i < idx ? 'ok' : i === idx ? 'atual' : ''}" style="--i:${i}"><span class="ckr-tr-l1">${escapeHtml(CURTO[i] || s[1])}</span></span>`).join('');
     return `<div class="ckr-trw"><div class="ckr-tr" role="img" aria-label="Etapa atual: ${escapeHtml(statusNome(status))}"><div class="ckr-tr-pista" style="--p:${(idx / n * 100).toFixed(2)}%;--st:${(100 / n).toFixed(4)}%"><div class="ckr-tr-fill"></div>${pts}<div class="ckr-tr-truck ${idx === n ? 'fim' : ''}">${CAMINHAO}</div></div></div><span class="ckr-seta e" aria-hidden="true">‹</span><span class="ckr-seta d" aria-hidden="true">›</span></div>`;
   }
   const LEGADO = { pedido_enviado: 'saiu_para_entrega' };   // pedidos antigos na etapa 'Enviado' passam a valer como 'Em Transporte'
@@ -85,6 +86,7 @@
   #ckrContaPainel .ckr-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   #ckrContaPainel button{border:0;border-radius:9px;padding:10px 14px;background:#0b1530;color:#fff;font-weight:700;cursor:pointer}
   #ckrContaPainel button.sec{background:#e9edf5;color:#16203a} #ckrContaPainel button.verde{background:#1faa59}
+  #ckrContaPainel button.ckr-cp{margin-left:6px;padding:3px 10px;font-size:12px;border-radius:20px;background:#e9edf5;color:#16203a;border:1px solid #cbd2df;vertical-align:middle}
   #ckrContaPainel .ckr-msg{padding:10px;border-radius:9px;background:#edf3ff;margin:10px 0;white-space:pre-wrap}
   #ckrContaPainel .ckr-card{border:1px solid #dce2ed;border-radius:12px;padding:13px;margin:10px 0;background:#fff}
   #ckrContaPainel .ckr-status{font-weight:800;color:#1e4fa3}
@@ -109,9 +111,8 @@
   @keyframes ckrTrGo{from{left:0}to{left:var(--p)}}
   @keyframes ckrTrQuica{from{transform:translateY(0)}to{transform:translateY(-3px)}}
   @keyframes ckrTrPt{from{background:#fff;border-color:#cdd4e1;transform:scale(.8)}to{background:#1faa59;border-color:#1faa59;transform:scale(1)}}
-  .ckr-tr{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
-  .ckr-tr::-webkit-scrollbar{display:none}
-  .ckr-tr-pista{min-width:360px;margin-left:22px;margin-right:22px;margin-bottom:58px}
+  .ckr-tr{overflow:visible;padding-bottom:4px}
+  .ckr-tr-pista{min-width:0;margin-left:26px;margin-right:26px;margin-bottom:54px}
   .ckr-trw{position:relative}
   .ckr-seta{position:absolute;top:33px;width:26px;height:26px;border-radius:50%;background:#1e4fa3;color:#fff;font-size:20px;font-weight:700;line-height:23px;text-align:center;cursor:pointer;box-shadow:0 2px 6px #0005;display:none;z-index:3;user-select:none;-webkit-user-select:none}
   .ckr-seta.e{left:0} .ckr-seta.d{right:0}
@@ -120,8 +121,10 @@
   .ckr-seta.e{animation:ckrSetaE 1s ease-in-out infinite alternate}
   @keyframes ckrSeta{from{transform:translateX(0)}to{transform:translateX(3px)}}
   @keyframes ckrSetaE{from{transform:translateX(0)}to{transform:translateX(-3px)}}
-  .ckr-tr-lab.b{top:17px}
-  .ckr-tr-lab.b::before{display:none}
+  .ckr-tr-lab{font-size:10px;white-space:nowrap}
+  .ckr-tr-lab.b{top:33px}
+  .ckr-tr-lab.b::before{top:-9px;height:8px}
+  @media(max-width:420px){.ckr-tr-lab{font-size:9px}.ckr-tr-pista{margin-left:24px;margin-right:24px}}
   @media (prefers-reduced-motion:reduce){.ckr-seta,.ckr-tr-fill,.ckr-tr-truck,.ckr-tr-truck svg,.ckr-tr-pt.ok{animation:none!important}}
   #ckrContaPainel .ckr-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
   #ckrContaPainel .ckr-senha{position:relative} #ckrContaPainel .ckr-senha input{padding-right:48px}
@@ -297,6 +300,15 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, () => prompt('Copie o texto abaixo:', texto));
     else prompt('Copie o texto abaixo:', texto);
   }
+  /* Botão "Copiar" ao lado do número do pedido: copia só o número (ex.: CKR725496257836) para colar no Rastrear pedido */
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-cp-num]'); if (!b) return;
+    const t = b.dataset.cpNum; let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; }
+    catch (e) { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) { /* sem cópia automática */ } }
+    if (!ok) { prompt('Copie o número do pedido:', t); return; }
+    b.textContent = 'Copiado ✓'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500);
+  });
   function msgCodigo(p, cod) {
     const link = location.origin + location.pathname;
     return 'Olá, ' + p.nome + '! Sua compra na CKR Colchões (pedido ' + p.numero + ') já pode ser acompanhada pelo site.\n\n1) Acesse ' + link + '\n2) Toque em "Minha conta / Pedidos" e crie sua conta' + (p.email ? ' (use o e-mail ' + p.email + ' e o pedido aparece sozinho)' : '') + '\n3) Se pedir, digite o código do pedido: ' + fmtCod(cod);
@@ -316,7 +328,7 @@
         <textarea id="ckrPItens" rows="4" style="width:100%;padding:11px;border:1px solid #cbd2df;border-radius:9px;font:inherit" placeholder="1 | Light D33 | 120×190×20 | 1486,69"></textarea>
         <div class="ckr-botoes"><button class="verde" id="ckrPCriar">Cadastrar e gerar código</button></div>
         <div id="ckrPMsg" class="ckr-msg" hidden></div></details>` +
-      (lista.length ? lista.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> · ${escapeHtml(statusNome(p.status))}
+      (lista.length ? lista.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> <button type="button" class="ckr-cp" data-cp-num="${escapeHtml(p.numero)}" title="Copiar número do pedido">Copiar</button> · ${escapeHtml(statusNome(p.status))}
         <p>${escapeHtml(p.nome)}${p.email ? ' · ' + escapeHtml(p.email) : ' · <i>sem e-mail</i>'}${p.telefone ? ' · ' + escapeHtml(p.telefone) : ''}</p>
         <p>${dataHora(p.data_compra)} · ${dinheiro(p.total)}</p>
         <details><summary><b>Ver itens e etapas (só visualização)</b></summary>${(p.itens || []).map(i => `<p>${escapeHtml(i.quantidade)}× ${escapeHtml(i.produto_nome)}${i.tamanho ? ' · ' + escapeHtml(i.tamanho) : ''} — ${dinheiro(i.valor_unitario)}</p>`).join('')}${timeline(p.status)}</details>
@@ -444,7 +456,7 @@
     const { data, error } = await sb.from('pedidos').select('id,numero,total,status,pagamento_status,tipo_entrega,created_at').eq('cliente_id', sessao.user.id).order('created_at', { ascending: false });
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro ao consultar pedidos: ${escapeHtml(error.message)}. Verifique se o SQL de instalação foi executado.</div>`; return; }
     if (!data.length) { area.innerHTML = '<div class="ckr-card">Você ainda não tem pedidos registrados. Faça sua compra pelo carrinho e finalize pelo WhatsApp.</div>'; return; }
-    area.innerHTML = '<h3>Meus pedidos</h3>' + data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p>${timeline(p.status)}<p>Pagamento: ${escapeHtml(p.pagamento_status || 'Aguardando confirmação')} · ${p.tipo_entrega === 'entrega' ? 'Entrega' : 'Retirada na loja'}</p><button class="sec" data-pedido="${p.id}">Ver detalhes</button></article>`).join('');
+    area.innerHTML = '<h3>Meus pedidos</h3>' + data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> <button type="button" class="ckr-cp" data-cp-num="${escapeHtml(p.numero)}" title="Copiar número do pedido">Copiar</button><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p>${timeline(p.status)}<p>Pagamento: ${escapeHtml(p.pagamento_status || 'Aguardando confirmação')} · ${p.tipo_entrega === 'entrega' ? 'Entrega' : 'Retirada na loja'}</p><button class="sec" data-pedido="${p.id}">Ver detalhes</button></article>`).join('');
     area.querySelectorAll('[data-pedido]').forEach(b => b.onclick = () => detalhesPedido(b.dataset.pedido));
   }
   async function detalhesPedido(id) {
@@ -453,7 +465,7 @@
     if (error) { area.insertAdjacentHTML('afterbegin', `<div class="ckr-msg">${escapeHtml(error.message)}</div>`); return; }
     const { data: itens } = await sb.from('pedido_itens').select('*').eq('pedido_id', id);
     const { data: hist } = await sb.from('pedido_status_historico').select('*').eq('pedido_id', id).order('criado_em');
-    area.innerHTML = `<button class="sec" id="ckrVoltarLista">← Voltar aos pedidos</button><article class="ckr-card"><h3>Pedido ${escapeHtml(p.numero)}</h3><p>${dataHora(p.created_at)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p>${timeline(p.status)}<h3>Itens</h3>${(itens||[]).map(i=>`<p>${i.quantidade}x ${escapeHtml(i.produto_nome)} — ${escapeHtml(i.tamanho)} · ${dinheiro(i.subtotal)}</p>`).join('')}<hr><p><b>Total: ${dinheiro(p.total)}</b></p><h3>Histórico</h3>${(hist||[]).map(h=>`<p>• ${dataHora(h.criado_em)} — ${escapeHtml(h.descricao || statusNome(h.status))}</p>`).join('')}<h3>Entrega</h3><p>${escapeHtml(p.endereco_entrega_texto || 'Retirada na loja')}</p></article>`;
+    area.innerHTML = `<button class="sec" id="ckrVoltarLista">← Voltar aos pedidos</button><article class="ckr-card"><h3>Pedido ${escapeHtml(p.numero)} <button type="button" class="ckr-cp" data-cp-num="${escapeHtml(p.numero)}" title="Copiar número do pedido">Copiar</button></h3><p>${dataHora(p.created_at)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p>${timeline(p.status)}<h3>Itens</h3>${(itens||[]).map(i=>`<p>${i.quantidade}x ${escapeHtml(i.produto_nome)} — ${escapeHtml(i.tamanho)} · ${dinheiro(i.subtotal)}</p>`).join('')}<hr><p><b>Total: ${dinheiro(p.total)}</b></p><h3>Histórico</h3>${(hist||[]).map(h=>`<p>• ${dataHora(h.criado_em)} — ${escapeHtml(h.descricao || statusNome(h.status))}</p>`).join('')}<h3>Entrega</h3><p>${escapeHtml(p.endereco_entrega_texto || 'Retirada na loja')}</p></article>`;
     $p('ckrVoltarLista').onclick = listarPedidos;
   }
   async function listarTodosPedidos() {
@@ -461,7 +473,7 @@
     area.innerHTML = '<p>Carregando pedidos da loja…</p>';
     const { data, error } = await sb.from('pedidos').select('id,numero,nome_cliente,email_cliente,total,status,pagamento_status,tipo_entrega,created_at').order('created_at', { ascending: false }).limit(150);
     if (error) { area.innerHTML = `<div class="ckr-msg">Erro no painel: ${escapeHtml(error.message)}</div>`; return; }
-    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button> <button class="sec" id="ckrSyncEstoque">Sincronizar estoque com produtos.js</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${normStatus(p.status)===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
+    area.innerHTML = `<h3>Gerenciar pedidos (últimos 150)</h3><button class="sec" id="ckrVoltarMeus">Ver minha conta</button> <button class="sec" id="ckrSyncEstoque">Sincronizar estoque com produtos.js</button>` + (data.length ? data.map(p => `<article class="ckr-card"><b>Pedido ${escapeHtml(p.numero)}</b> <button type="button" class="ckr-cp" data-cp-num="${escapeHtml(p.numero)}" title="Copiar número do pedido">Copiar</button><p>${escapeHtml(p.nome_cliente)} · ${escapeHtml(p.email_cliente)}</p><p>${dataHora(p.created_at)} · ${dinheiro(p.total)}</p><p class="ckr-status">${escapeHtml(statusNome(p.status))}</p><label>Atualizar etapa</label><select data-status="${p.id}">${[...STATUS, STATUS_CANC].map(s=>`<option value="${s[0]}" ${normStatus(p.status)===s[0]?'selected':''}>${escapeHtml(s[1])}</option>`).join('')}</select><button class="verde" data-salvar="${p.id}">Salvar etapa</button></article>`).join('') : '<p>Nenhum pedido encontrado.</p>');
     $p('ckrVoltarMeus').onclick = renderConta;
     $p('ckrSyncEstoque').onclick = async (ev) => {
       const b = ev.target; b.disabled = true; b.textContent = 'Sincronizando…';
