@@ -93,7 +93,7 @@ const PRODUTOS = [
   dif: ["Molas superpocket ensacadas individualmente", "Pillow top em espuma viscoelástica", "Camada de sustentação em espuma D33", "Sistema No Turn: não precisa virar", "Tecido de malha super soft"],
   tamanhos: [
     ["Solteiro 88×188", null, "FREEDOM-88", null],
-    ["Casal 138×188", 2418.14, "1041691790", 1],
+    ["Casal 138×188", null, "1041691790", null],
     ["Queen 158×198", null, "FREEDOM-158", null]
   ] },
   { nome: "Versalhes", cat: "colchao", img: "versalhes",
