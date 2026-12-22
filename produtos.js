@@ -87,7 +87,7 @@ const PRODUTOS = [
   { nome: "Soft D-20", cat: "colchao", img: "soft-d20", promo: 249.99,
     desc: "Colchão de espuma D20, leve e econômico para o dia a dia.",
     dif: ["Espuma D20", "Opção econômica"],
-    tamanhos: [["Solteiro 88×188", 399.00, "REF-SOFT-D20", 2]] },
+    tamanhos: [["Solteiro 88×188", 399.00, "REF-SOFT-D20", 1]] },
   { nome: "Freedom", cat: "colchao", img: "freedom",
   desc: "Molas superpocket ensacadas, pillow top em espuma viscoelástica e sistema No Turn: a combinação de qualidade, beleza e conforto.",
   dif: ["Molas superpocket ensacadas individualmente", "Pillow top em espuma viscoelástica", "Camada de sustentação em espuma D33", "Sistema No Turn: não precisa virar", "Tecido de malha super soft"],
@@ -122,7 +122,7 @@ const PRODUTOS = [
     tamanhos: [
     ["Solteiro 88×188x25", 1156.74, "2026082516021805", 2],
     ["Solteirão 108×198x25", 1458.12, "2026101214262931", 1],
-    ["Casal 138×188x25", 1615.61, "2026082516021806", 3],
+    ["Casal 138×188x25", 1615.61, "2026082516021806", 1],
     ["Casal 138×188x30", 1729.80, "1040420616", 1],
     ["Casal 158×198", null, "2026151512253625", null]] },
   { nome: "Fit Spring", cat: "colchao", img: "fit-spring",
