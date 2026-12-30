@@ -409,6 +409,8 @@ body.comrel section{scroll-margin-top:170px}
   .fab{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
   .inst{bottom:78px}
 }
+.card.esgotado{display:none!important}
+.tams span.sem{display:none}
 </style>
 </head>
 <body>
@@ -582,7 +584,7 @@ function taxasAtualizadas(vm,ae,modo,antec){
 const PIXD=(typeof DESCONTO_PIX!=="undefined"&&DESCONTO_PIX>0)?DESCONTO_PIX:0;   // 0 = sem desconto no Pix
 const pixv=v=>Math.round(v*(100-PIXD))/100;
 /* Estoque: 0 = esgotado | null = não informado (sem limite) */
-const esgT=t=>t[3]!=null&&t[3]<=0;
+const esgT=t=>t[1]==null||t[3]==null||t[3]<=0;   // sem preço ou sem estoque = não aparece
 const esgP=p=>p.tamanhos.every(esgT);
 let _tt;function aviso(m){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","alert");document.body.append(el)}el.textContent=m;el.classList.add("on");clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove("on"),5000);}
 
