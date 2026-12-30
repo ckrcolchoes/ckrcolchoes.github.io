@@ -640,12 +640,12 @@ $("stage").onclick=e=>{const s=e.target.closest(".slide");if(s)abrir(+s.dataset.
 /* ---------- Catálogo ---------- */
 function card(p,i){const t=menor(p),el=document.createElement("article");el.className="card"+(esgP(p)?" esgotado":"");el.dataset.i=i;
   el.innerHTML=`${esgP(p)?'<span class="off esg">Esgotado</span>':t?off(p):""}<div class="ph"><img src="${foto(p)}" alt="${p.nome}" loading="lazy"></div>${thumbs(p,"sm")}<h3>${p.nome}</h3><p>${p.desc}</p>
-  <div class="tams">${p.tamanhos.map(x=>`<span${esgT(x)?' class="sem"':''}>${x[0]}</span>`).join("")}</div>
+  <div class="tams">${p.tamanhos.filter(x=>!esgT(x)).map(x=>`<span>${x[0]}</span>`).join("")}</div>
   ${t?`${descP(p)?`<div class="de">${R(t[1])}</div>`:""}<div class="por">${R(novo(t[1],p))}</div><div class="ap">${comPreco(p).length>1?"a partir de":"à vista"}</div>`:`<div class="consulte">Consulte o preço</div>`}
   <span class="btn dark">Ver detalhes</span>`;return el;}
 let catAtual="todos";
 function mostrar(c=catAtual){catAtual=c;const q=norm($("busca").value.trim());$("grid").innerHTML="";let n=0;
-  PRODUTOS.forEach((p,i)=>{if((c=="todos"||p.cat==c)&&(!q||q.split(/\s+/).every(w=>norm(p.nome+" "+p.desc+" "+CATS[p.cat]).includes(w)))){$("grid").append(card(p,i));n++}});
+  PRODUTOS.forEach((p,i)=>{if(!esgP(p)&&(c=="todos"||p.cat==c)&&(!q||q.split(/\s+/).every(w=>norm(p.nome+" "+p.desc+" "+CATS[p.cat]).includes(w)))){$("grid").append(card(p,i));n++}});
   if(!n)$("grid").innerHTML=`<div class="nada">Nenhum produto encontrado${q?` para "${$("busca").value.trim().replace(/</g,"&lt;")}"`:""}. <br>Fale com um consultor pelo WhatsApp!</div>`;
   document.querySelectorAll("#filtros button").forEach(b=>b.classList.toggle("on",b.dataset.c==c));}
 $("busca").oninput=()=>mostrar();
@@ -687,12 +687,14 @@ function desenhaParc(){
 document.addEventListener("keydown",e=>{if(e.key=="Escape")fecharParc()});
 
 /* ---------- Detalhe do produto ---------- */
-function abrir(i,k=0){const p=PRODUTOS[i],t=p.tamanhos[k],pr=t[1]!=null?novo(t[1],p):null;
+function abrir(i,k=0){const p=PRODUTOS[i];
+  if(esgT(p.tamanhos[k])){const d=p.tamanhos.findIndex(x=>!esgT(x));if(d>=0)k=d;}
+  const t=p.tamanhos[k],pr=t[1]!=null?novo(t[1],p):null;
   const disp=esgT(t)?"Esgotado":t[3]==null?"Consulte":t[3]<=2?`Últimas ${t[3]} un.`:"Em estoque";
   $("det").innerHTML=`<button class="x" onclick="fechar()" aria-label="Fechar">×</button>
   <div class="dg"><div class="bigwrap"><div class="bigph">${esgT(t)?'<span class="off esg">Esgotado</span>':pr!=null?off(p):""}<img src="${foto(p)}" alt="${p.nome}">${fotos(p).length>1?'<button type="button" class="garr l" data-d="-1" aria-label="Foto anterior">‹</button><button type="button" class="garr r" data-d="1" aria-label="Próxima foto">›</button>':""}${thumbs(p,"")}</div></div>
   <div><div class="cat">${CATS[p.cat]}</div><h2>${p.nome}</h2>
-  ${p.tamanhos.length>1?`<div class="tsel">${p.tamanhos.map((x,j)=>`<button class="${j==k?"on":""}" onclick="abrir(${i},${j})">${x[0]}${esgT(x)?" · esgotado":""}</button>`).join("")}</div>`:`<div class="cat" style="color:var(--muted);letter-spacing:.05em;margin-bottom:16px">${t[0]}</div>`}
+  ${p.tamanhos.length>1?`<div class="tsel">${p.tamanhos.map((x,j)=>esgT(x)?"":`<button class="${j==k?"on":""}" onclick="abrir(${i},${j})">${x[0]}</button>`).join("")}</div>`:`<div class="cat" style="color:var(--muted);letter-spacing:.05em;margin-bottom:16px">${t[0]}</div>`}
   <div class="pbox">${pr!=null?`${descP(p)?`<span class="de">${R(t[1])}</span><span class="pct">-${descP(p)}%</span>`:""}${economia(t,p)?`<span class="eco">Economize ${R(economia(t,p))}</span>`:""}<div class="por">${R(pr)}<span class="avista">à vista</span></div>
     <div class="ou">ou até <b>${PARC}x de ${R(totalCartao(pr,PARC,"vm")/PARC)}</b><br>com juros no cartão</div>
     <button type="button" class="vpar" onclick="abrirParc(${i},${k})">Ver opções de parcelamento <span>›</span></button>
