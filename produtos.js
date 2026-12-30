@@ -122,8 +122,8 @@ const PRODUTOS = [
     tamanhos: [
     ["Solteiro 88×188x25", 1156.74, "2026082516021805", 0],
     ["Solteirão 108×198x25", 1458.12, "2026101214262931", 1],
-    ["Casal 138×188x25", 1615.61, "2026082516021806", 1],
-    ["Casal 138×188x30", 1729.80, "1040420616", 1],
+    ["Casal 138×188x25", 1615.61, "2026082516021806", 0],
+    ["Casal 138×188x30", 1729.80, "1040420616", 0],
     ["Casal 158×198", null, "2026151512253625", null]] },
   { nome: "Fit Spring", cat: "colchao", img: "fit-spring",
     desc: "Sistema de molas com bordado em matelassê e microporos para a passagem de ar.",
