@@ -876,21 +876,25 @@ function sugestoes(){
   if(!cart.length||etapa!=0)return "";
   const regras=typeof SUGESTOES!=="undefined"?SUGESTOES:SUG_PADRAO;
   const noCart=new Set(cart.map(c=>c.i)),cats=new Set(cart.map(c=>PRODUTOS[c.i].cat));
-  const ref=cart.map(c=>({p:PRODUTOS[c.i],t:PRODUTOS[c.i].tamanhos[c.k]})).find(x=>x.p.cat=="colchao"||x.p.cat=="base");
-  let alvo=ref?norm(ref.t[0]).split(/\s+/)[0]:null;           // ex.: "casal"
-  if(alvo&&ALIAS_TAM[alvo])alvo=ALIAS_TAM[alvo];
+  /* largura e comprimento em cm (a altura não importa). O auxiliar 79×171 usa protetor de solteiro */
+  const medida=t=>{const m=String(t[0]).match(/(\d{2,3})\s*[×xX]\s*(\d{3})/);if(!m)return null;
+    const l=+m[1],c=+m[2];return l==79&&c==171?[88,188]:[l,c]};
+  const camas=cart.filter(c=>["colchao","base"].includes(PRODUTOS[c.i].cat))
+    .map(c=>medida(PRODUTOS[c.i].tamanhos[c.k])).filter(Boolean);
+  /* diferença de até 3 cm: protetor 140×190 serve no colchão 138×188 */
+  const serve=t=>{const a=medida(t);return !camas.length||(!!a&&camas.some(b=>Math.abs(a[0]-b[0])<=3&&Math.abs(a[1]-b[1])<=3))};
   const lista=[];cart.forEach(c=>(regras[PRODUTOS[c.i].cat]||[]).forEach(r=>{if(!lista.includes(r))lista.push(r)}));
   const filas=lista.map(r=>{
-    const ids=PRODUTOS.map((p,i)=>i).filter(i=>{const p=PRODUTOS[i];
-      if(noCart.has(i)||(UNICAS.includes(p.cat)&&cats.has(p.cat)))return false;
-      return r.startsWith("cat:")?p.cat==r.slice(4):norm(p.nome)==norm(r)});
-    const out=[];ids.forEach(i=>{const p=PRODUTOS[i];
-      const ok=p.tamanhos.map((t,k)=>({t,k})).filter(({t,k})=>t[1]!=null&&!esgT(t)&&!(t[3]!=null&&(cart.find(c=>c.i==i&&c.k==k)||{q:0}).q>=t[3]));
-      if(!ok.length)return;
-      if(p.cat=="cabeceira"&&alvo&&!["casal","queen","king"].includes(alvo))return;   // cabeceira de 160 cm não serve em solteiro
-      const comTam=p.tamanhos.some(t=>TAMS.includes(palavra(t)));   // colchão/base/protetor têm tamanho de cama
-      const esc=(alvo&&comTam)?ok.find(({t})=>palavra(t)==alvo):ok[0];   // tamanho certo ou nada
-      if(esc)out.push({i,k:esc.k})});
+    const out=[];
+    PRODUTOS.forEach((p,i)=>{
+      if(noCart.has(i)||(UNICAS.includes(p.cat)&&cats.has(p.cat)))return;
+      if(!(r.startsWith("cat:")?p.cat==r.slice(4):norm(p.nome)==norm(r)))return;
+      if(p.cat=="cabeceira"&&camas.length&&!camas.some(m=>m[0]>=138))return;   // cabeceira de 160 cm só em cama de casal ou maior
+      const temMedida=["colchao","base"].includes(p.cat)||norm(p.nome)=="protetor de colchao";   // travesseiros: qualquer um
+      const k=p.tamanhos.findIndex((t,k)=>t[1]!=null&&!esgT(t)&&(!temMedida||serve(t))
+        &&!(t[3]!=null&&(cart.find(c=>c.i==i&&c.k==k)||{q:0}).q>=t[3]));
+      if(k>=0)out.push({i,k});
+    });
     return out});
   const pares=typeof COMBINA!=="undefined"?COMBINA:COMBINA_PADRAO,res=[];
   cart.forEach(c=>(pares[PRODUTOS[c.i].nome]||[]).forEach(nm=>PRODUTOS.forEach((p,i)=>{
