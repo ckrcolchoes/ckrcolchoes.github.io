@@ -83,6 +83,7 @@ const TEMAS = [
 //        Vale só enquanto a promoção estiver no ar. Apague o campo para usar o desconto normal.
 // dif: lista de diferenciais mostrados na tela do produto
 // ate: (opcional) data/hora em que o desconto DESTE produto acaba
+const venda = (compra, margem) => Math.round(compra * (100 + margem)) / 100;
 const PRODUTOS = [
   { nome: "Soft D-20", cat: "colchao", img: "soft-d20", promo: 249.99,
     desc: "Colchão de espuma D20, leve e econômico para o dia a dia.",
@@ -115,7 +116,7 @@ const PRODUTOS = [
   { nome: "Airtech 1.5.0 Ortopillow", cat: "colchao", img: "airtech-150",
     desc: "Malha com microporos e camada extra de conforto Ortopillow. Mais maciez e durabilidade.",
     dif: ["Camada Ortopillow", "Revestimento em malha", "Bordado em matelassê", "Tecnologia de microporos"],
-    tamanhos: [["Solteiro 88×188", 838.37, "2026082516021804", 0], ["Casal 138×188", 1252.46, "2026100811175102", 2]] },
+    tamanhos: [["Solteiro 88×188", venda(500, 135.20), "2026082516021804", 0], ["Casal 138×188", 1252.46, "2026100811175102", 2]] },
   { nome: "Airtech Spring Pocket", cat: "colchao", img: "airtech-spring",
     desc: "Molas ensacadas individualmente: sustentação para o corpo e menos transferência de movimento.",
     dif: ["Molas ensacadas individualmente", "Menos transferência de movimento", "Revestimento em malha"],
