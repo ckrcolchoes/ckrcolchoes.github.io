@@ -97,7 +97,7 @@ const PRODUTOS = [
     ["Casal 138×188", 2418.14, "1041691790", 1],
     ["Queen 158×198", null, "FREEDOM-158", null]
   ] },
-  { nome: "Versalhes", cat: "colchao", img: "versalhes",desconto: 40,
+  { nome: "Versalhes", cat: "colchao", img: "versalhes", desconto: 40,
     desc: "Espuma viscoelástica: se molda ao corpo e alivia pontos de pressão. Partículas de gel: ajudam a dissipar o calor e dão sensação de frescor. Pillow top.",
     dif: ["tecido com partículas de gel e fio de toque frio", "Tecnologia de microporos"],
     tamanhos: [["Casal 158×198", venda(1255, 233.30), "CON-500", 1], ["Casal 138×188", venda(1174, 233.30), "2026100117090502", 1]] },
