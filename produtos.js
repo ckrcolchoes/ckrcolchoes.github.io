@@ -182,7 +182,7 @@ const PRODUTOS = [
   { nome: "Base Sommier Corino Vazada", cat: "base", img: "base-corino-vazada",
     desc: "Forração em tecido sintético com acabamento sofisticado. Dá firmeza na sustentação sem perder o conforto. Foto da versão preta vazada.",
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
-    tamanhos: [["Solteiro 88×188×25 (preta vazada)", venda(1255, 233.30), "2026100117195901", 1], ["Solteirão 108×198×23 (cinza)", 577.30, "2026100117195904", 0]] },
+    tamanhos: [["Solteiro 88×188×31 (preta vazada)", venda(612,34, 135.20), "2026100117195901", 1], ["Solteirão 108×198×23 (cinza)", 577.30, "2026100117195904", 0]] },
   { nome: "Colchão Auxiliar Cori Nero", cat: "colchao", img: "auxiliar-cori",
     desc: "Ótimo para aproveitar o espaço do quarto quando usado com uma base vazada. Tecido macio e espuma firme.",
     dif: ["Tecido em poliéster macio", "Espuma firme certificada 100% poliuretano", "Bordado em matelassê"],
