@@ -23,7 +23,7 @@ const DESCONTO = 25;
 //  TEMPO DA PROMOÇÃO (só você edita aqui; o cliente não vê este arquivo na tela)
 //  Formato: "AAAA-MM-DDTHH:MM:00-03:00"  (-03:00 = horário de Fortaleza)
 // ------------------------------------------------------------
-const PROMO_FIM = "2026-12-26T13:00:00-03:00";   // quando a promoção acaba. "" = sem prazo
+const PROMO_FIM = "";   // quando a promoção acaba. "" = sem prazo
 const PROMO_RELOGIO = true;                       // true mostra o relógio no topo; false esconde
 const PROMO_TITULO = "OFERTA DE NATAL termina em";
 const PROMO_ENCERRA = true;                       // true = ao acabar o tempo, os descontos desligam sozinhos
