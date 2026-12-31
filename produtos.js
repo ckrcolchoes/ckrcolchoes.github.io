@@ -194,7 +194,7 @@ const PRODUTOS = [
   { nome: "Base Baú Vazada", cat: "base", img: "Base_Bau_vazada.webp",
     desc: "Base baú com espaço para guardar roupa de cama e outros itens.",
     dif: ["Espaço de armazenamento"],
-    tamanhos: [["Casal 138×188", null, "CKR-BAUVAZ-138", 1]] },
+    tamanhos: [["Solteiro 88×188x31", venda(612.34, 135,20), "CKR-BAUVAZ-88", 1]] },
   { nome: "Box Standard", cat: "base", img: "base-sommier-1",
     desc: "Base para o seu colchão, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
