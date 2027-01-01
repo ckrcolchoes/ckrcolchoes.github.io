@@ -179,7 +179,7 @@ const PRODUTOS = [
     tamanhos: [
     ["Casal 138×188×39", 1550.00, "BAU-138", 2], 
     ["Solteiro 88×188×25 (preta)", null, "2026100117155902", null]] },
-  { nome: "Base Sommier Corino Vazada", cat: "base", img: "base-corino-vazada",
+  { nome: "Base Sommier Corino Vazada", cat: "base", img: "cama-bau-vaz",
     desc: "Forração em tecido sintético com acabamento sofisticado. Dá firmeza na sustentação sem perder o conforto. Foto da versão preta vazada.",
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×31 (preta vazada)", venda(612,34, 135.20), "2026100117195901", 1], ["Solteirão 108×198×23 (cinza)", 577.30, "2026100117195904", 0]] },
