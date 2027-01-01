@@ -177,8 +177,13 @@ const PRODUTOS = [
     desc: "Baú com estrutura em madeira de reflorestamento tratada. Muito espaço para guardar roupa de cama e o que mais precisar.",
     dif: ["Madeira de reflorestamento tratada", "Sistema de amortecedores pneumáticos", "Muito espaço de armazenamento"],
     tamanhos: [
-    ["Casal 138×188×39", 1550.00, "BAU-138", 2], 
+    ["Casal 138×188×39", 1550.00, "BAU-138", 1], 
     ["Solteiro 88×188×25 (preta)", venda(514.39, 135.20), "2026100117155902", 1]] },
+  { nome: "Base Baú Bege", cat: "base", img: "cama_bau_bege",
+    desc: "Baú com estrutura em madeira de reflorestamento tratada. Muito espaço para guardar roupa de cama e o que mais precisar.",
+    dif: ["Madeira de reflorestamento tratada", "Sistema de amortecedores pneumáticos", "Muito espaço de armazenamento"],
+    tamanhos: [
+    ["Casal 138×188×39", venda(1550, 135.20), "BAU-138x39", 2]] },
   { nome: "Base Sommier Corino Vazada", cat: "base", img: "cama_bau_Vaz", desconto: 40,
     desc: "Forração em tecido sintético com acabamento sofisticado. Dá firmeza na sustentação sem perder o conforto. Foto da versão preta vazada.",
     dif: ["Forração em corino", "Estrutura de madeira de reflorestamento", "Pés rosqueáveis"],
