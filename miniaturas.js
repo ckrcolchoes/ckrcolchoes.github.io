@@ -53,7 +53,7 @@ const MINIS = {
  "cama_bau_bege": [
   "cama_bau_bege1.webp",
   "cama_bau_bege2.webp",
-  "cama_bau_bege3.webp
+  "cama_bau_bege3.webp"
  ],
  "base-sommier": [
   "base-sommier-z1.webp",
