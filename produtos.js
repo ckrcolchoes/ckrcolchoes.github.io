@@ -178,7 +178,7 @@ const PRODUTOS = [
     dif: ["Madeira de reflorestamento tratada", "Sistema de amortecedores pneumáticos", "Muito espaço de armazenamento"],
     tamanhos: [
     ["Casal 138×188×39", venda(641.61, 135.20), "BAU-138", 1], 
-    ["Solteiro 88×188×25 (preta)", venda(514.39, 135.20), "2026100117155902", 1]] },
+    ["Solteiro 88×188×25 (preta)", venda(514.39, 135.20), "2026100117155902", 0]] },
   { nome: "Base Baú Bege", cat: "base", img: "cama_bau_bege",
     desc: "Baú com estrutura em madeira de reflorestamento tratada. Muito espaço para guardar roupa de cama e o que mais precisar.",
     dif: ["Madeira de reflorestamento tratada", "Sistema de amortecedores pneumáticos", "Muito espaço de armazenamento"],
@@ -192,6 +192,11 @@ const PRODUTOS = [
     desc: "Ótimo para aproveitar o espaço do quarto quando usado com uma base vazada. Tecido macio e espuma firme.",
     dif: ["Tecido em poliéster macio", "Espuma firme certificada 100% poliuretano", "Bordado em matelassê"],
     tamanhos: [["Auxiliar 79×171×11", 592.16, "2026100117195902", 1]] },
+  { nome: "Base Vazada", cat: "base", img: "base_vazada",
+    desc: "Base com estrutura em madeira de reflorestamento tratada.",
+    dif: ["Madeira de reflorestamento tratada"],
+    tamanhos: [
+    ["sOLTEIRO 88×188×25", venda(641.61, 135.20), "BASE-88x25", 1]] },
   { nome: "Conjungada com Auxiliar", cat: "base", img: "Conjugada com Auxiliar",
     desc: "Base com colchão mais Auxiliar, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
