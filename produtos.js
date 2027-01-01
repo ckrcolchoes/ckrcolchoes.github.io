@@ -257,7 +257,7 @@ const PRODUTOS = [
   { nome: "Encosto casca de OVO Relax Premium Zeflex", cat: "acessorio", img: "encosto-relax", desconto: 10,
     desc: "Encosto de espuma para relaxar e se recostar com conforto na cama ou no sofá.",
     dif: ["Espuma Zeflex", "Apoio para relaxar"],
-    tamanhos: [["40×40×60 cm", 157.58, "2026081409010000", 1]] },
+    tamanhos: [["40×40×60 cm", 157.58, "2026081409010000", 0]] },
   { nome: "Travesseiro Conforto Anatômico", cat: "travesseiro", img: "conforto-anatomico", desconto: 10,
     desc: "Alivia o estresse e as tensões, funcionando como suporte para a cervical durante o sono. Formato anatômico.",
     dif: ["Formato anatômico", "Espuma viscoelástica 100% poliuretano", "Revestimento 100% algodão"],
