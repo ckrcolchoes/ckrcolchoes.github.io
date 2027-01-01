@@ -196,7 +196,7 @@ const PRODUTOS = [
     desc: "Base com colchão mais Auxiliar, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×37", 1422.89, "1050393441", 1]] },
-  { nome: "Base Baú Solteiro", cat: "base", img: "Base_bau_solteiro.webp",
+  { nome: "Base Baú Solteiro", cat: "base", img: "base_bau_solteiro.webp",
     desc: "Base baú com espaço para guardar roupa de cama e outros itens.",
     dif: ["Espaço de armazenamento"],
     tamanhos: [["Solteiro 88×188x25", venda(514.39, 135.20), "CKR-BAUVAZ-88", 1]] },
