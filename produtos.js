@@ -197,7 +197,7 @@ const PRODUTOS = [
     dif: ["Madeira de reflorestamento tratada"],
     tamanhos: [
     ["SOLTEIRO 88×188×25", venda(514.39, 135.20), "BASE-88x25", 1]] },
-  { nome: "Conjungada com Auxiliar", cat: "base", img: "Conjugada_vaz1",
+  { nome: "Conjungada Vazada", cat: "base", img: "Conjugada_vaz1",
     desc: "Base com colchão mais Auxiliar, com estrutura de madeira tratada. Foto ilustrativa.",
     dif: ["Estrutura de madeira tratada", "Camada de espuma na superfície", "Pés rosqueáveis"],
     tamanhos: [["Solteiro 88×188×37", venda(353.20, 135.20), "1050393441", 1]] },
