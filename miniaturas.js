@@ -38,9 +38,9 @@ const MINIS = {
   "auxiliar-cori-2.webp"
  ],
  "base_bau_vaz": [
-  "base_bau_vaz-1.webp",
-  "base_bau_vaz-2.webp",
-  "base_bau_vaz-3.webp"
+  "base_bau_vaz1.webp",
+  "base_bau_vaz2.webp",
+  "base_bau_vaz3.webp"
  ],
  "base-bau": [
   "base-bau-1.webp",
