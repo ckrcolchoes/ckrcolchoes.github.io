@@ -75,6 +75,10 @@ const MINIS = {
   "Fit_Spring_Pocket 1.webp",
   "Fit_Spring_Pocket 2.webp"
  ],
+ "Conjugada_vaz1": [
+  "Conjugada_vaz.webp",
+  "Conjugada_vaz2.webp"
+ ],
  "cabeceira-piave-bege": [
   "cabeceira-piave-bege-1.webp",
   "cabeceira-piave-bege-z2.webp"
