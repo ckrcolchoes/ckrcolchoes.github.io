@@ -63,6 +63,10 @@ const MINIS = {
   "base-sommier-1-mini-1.webp",
   "base-sommier-1-mini-2.webp"
  ],
+ "base_vazada": [
+  "base_vazada1.webp",
+  "base_vazada2.webp"
+ ],
  "Conjugada com Auxiliar": [
   "Conjugada-com-Auxiliar 1.webp",
   "Conjugada-com-Auxiliar 3.webp"
