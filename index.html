@@ -897,6 +897,10 @@ function sugestoes(){
     });
     return out});
   const pares=typeof COMBINA!=="undefined"?COMBINA:COMBINA_PADRAO,res=[];
+  /* Base vazada (vaz, vazada, vazado) no carrinho: o Colchão Auxiliar aparece em primeiro lugar */
+  const temVazada=cart.some(c=>{const p=PRODUTOS[c.i];return p.cat=="base"&&/\bvaz(ad[ao]s?)?\b/.test(norm(p.nome+" "+p.tamanhos[c.k][0]))});
+  if(temVazada)PRODUTOS.forEach((p,i)=>{if(p.cat!="colchao"||!norm(p.nome).includes("auxiliar")||noCart.has(i))return;
+    const k=p.tamanhos.findIndex(t=>!esgT(t));if(k>=0)res.push({i,k})});
   cart.forEach(c=>(pares[PRODUTOS[c.i].nome]||[]).forEach(nm=>PRODUTOS.forEach((p,i)=>{
     if(norm(p.nome)!=norm(nm)||noCart.has(i))return;
     p.tamanhos.forEach((t,k)=>{if(res.length<SUG_MAX&&t[1]!=null&&!esgT(t)&&!res.some(x=>x.i==i&&x.k==k))res.push({i,k})})})));
