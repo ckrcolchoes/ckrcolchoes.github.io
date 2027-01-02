@@ -103,6 +103,10 @@ const MINIS = {
   "tecido_bau_solteiro.webp",
   "pistao_bau_solteiro.webp"
  ],
+ "Conjugada com Auxiliar": [
+  "",
+  ""
+ ],
  "base-sommier-1": [
   "base-sommier-1-mini-1.webp",
   "base-sommier-1-mini-2.webp"
