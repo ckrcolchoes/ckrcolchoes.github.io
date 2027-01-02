@@ -95,7 +95,10 @@ const MINIS = {
   "conjugada_vaz.webp",
   "conjugada_vaz2.webp"
  ],
- 
+ "base_bau_solteiro": [
+  "tecido_bau_solteiro.webp",
+  "pistao_bau_solteiro.webp"
+ ],
  "almofada-roll": [
   "almofada-roll-z1.webp",
   "almofada-roll-z2.webp"
