@@ -5,6 +5,10 @@ const MINIS = {
   "soft-d20-1.webp",
   "soft-d20-2.webp"
  ],
+ "freedom": [
+  "freedom-1.webp",
+  "freedom-z2.webp"
+ ],
  "versalhes": [
   "zeflex-versalhes-1.webp",
   "zeflex-versalhes-2.webp"
@@ -99,31 +103,47 @@ const MINIS = {
   "tecido_bau_solteiro.webp",
   "pistao_bau_solteiro.webp"
  ],
- "almofada-roll": [
-  "almofada-roll-z1.webp",
-  "almofada-roll-z2.webp"
- ],
- "base-corino-vazada": [
-  "base-corino-vazada-1.webp",
-  "base-corino-vazada-2.webp"
+ "base-sommier-1": [
+  "base-sommier-1-mini-1.webp",
+  "base-sommier-1-mini-2.webp"
  ],
  "base-sommier": [
   "base-sommier-z1.webp",
   "base-sommier-z2.webp"
  ],
-  "base-sommier-1": [
-  "base-sommier-1-mini-1.webp",
-  "base-sommier-1-mini-2.webp"
- ],
- "Conjugada com Auxiliar": [
-  "Conjugada-com-Auxiliar 1.webp",
-  "Conjugada-com-Auxiliar 3.webp"
- ],
- "cabeceira-piave-bege": [
+  "cabeceira-piave-bege": [
   "cabeceira-piave-bege-1.webp",
   "cabeceira-piave-bege-z2.webp"
  ],
-  "ovo_principal": [
+ "trav-visco": [
+  "trav-visco-z1.webp",
+  "trav-visco-z2.webp"
+ ]
+ "trav-nuvem": [
+  "trav-nuvem-z1.webp",
+  "trav-nuvem-z2.webp"
+ ],
+ "trav-flocos": [
+  "trav-flocos-z1.webp",
+  "trav-flocos-z2.webp"
+ ],
+ "suavencosto": [
+  "suavencosto-z1.webp",
+  "suavencosto-z2.webp"
+ ],
+ "protetor": [
+  "protetor-z1.webp",
+  "protetor-z2.webp"
+ ],
+ "almofada-roll": [
+  "almofada-roll-z1.webp",
+  "almofada-roll-z2.webp"
+ ],
+ "mochila": [
+  "mochila-z1.webp",
+  "mochila-z2.webp"
+ ],
+ "ovo_principal": [
   "ovo_miniatura_1.webp",
   "ovo_miniatura_2.webp"
  ],
@@ -131,40 +151,12 @@ const MINIS = {
   "colchonete-academia-z1.webp",
   "colchonete-academia-z2.webp"
  ],
- "conforto-anatomico": [
-  "conforto-anatomico-z1.webp",
-  "conforto-anatomico-z2.webp"
- ],
  "encosto-relax": [
   "encosto-relax-z1.webp",
   "encosto-relax-z2.webp"
  ],
- "mochila": [
-  "mochila-z1.webp",
-  "mochila-z2.webp"
+ "conforto-anatomico": [
+  "conforto-anatomico-z1.webp",
+  "conforto-anatomico-z2.webp"
  ],
- "freedom": [
-  "freedom-1.webp",
-  "freedom-z2.webp"
- ],
- "protetor": [
-  "protetor-z1.webp",
-  "protetor-z2.webp"
- ],
- "suavencosto": [
-  "suavencosto-z1.webp",
-  "suavencosto-z2.webp"
- ],
- "trav-flocos": [
-  "trav-flocos-z1.webp",
-  "trav-flocos-z2.webp"
- ],
- "trav-nuvem": [
-  "trav-nuvem-z1.webp",
-  "trav-nuvem-z2.webp"
- ],
- "trav-visco": [
-  "trav-visco-z1.webp",
-  "trav-visco-z2.webp"
- ]
 };
