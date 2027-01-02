@@ -197,7 +197,7 @@ const PRODUTOS = [
     dif: ["Madeira de reflorestamento tratada"],
     tamanhos: [
     ["SOLTEIRO 88×188×25", venda(514.39, 135.20), "BASE-88x25", 1]] },
-  { nome: "Base Baú Solteiro", cat: "base", img: "base_bau_solteiro.webp",
+  { nome: "Base Baú Solteiro", cat: "base", img: "base_bau_solteiro",
     desc: "Base baú com espaço para guardar roupa de cama e outros itens.",
     dif: ["Espaço de armazenamento"],
     tamanhos: [["Solteiro 88×188x25", venda(514.39, 135.20), "CKR-BAUVAZ-88", 1]] },
