@@ -169,7 +169,7 @@ const PRODUTOS = [
     desc: "Colchão de espuma Light D28, opção leve e econômica para o dia a dia. Foto ilustrativa (linha Fit 28).",
     dif: ["Espuma D28", "Opção econômica"],
     tamanhos: [["Solteiro 88×188×14", venda(329.06, 135.20), "2026082516021801", 3]] },
-  { nome: "Light D33", cat: "colchao", img: "fit-33",
+  { nome: "Light D33", cat: "colchao", img: "light-33",
     desc: "Colchão de espuma Light D33, com mais densidade e durabilidade que o D28. Foto ilustrativa (linha Fit 33).",
     dif: ["Espuma D33", "Ótimo custo-benefício"],
     tamanhos: [["Solteiro 88×188×17", null, "2026082516021810", null], ["Casal 138×188×17", 1341.86, "2026082516021809", 0]] },
