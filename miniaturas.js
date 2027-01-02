@@ -100,9 +100,9 @@ const MINIS = {
   "pistao_bau_solteiro.webp"
  ],
  "Conjugada com Auxiliar": [
-  "Conjugada-com-Auxiliar 1",
-  "Conjugada-com-Auxiliar 2",
-  "Conjugada-com-Auxiliar 3"
+  "Conjugada-com-Auxiliar 1.webp",
+  "Conjugada-com-Auxiliar 2.webp",
+  "Conjugada-com-Auxiliar 3.webp"
  ],
  "base-sommier-1": [
   "base-sommier-1-mini-1.webp",
@@ -119,7 +119,7 @@ const MINIS = {
  "trav-visco": [
   "trav-visco-z1.webp",
   "trav-visco-z2.webp"
- ]
+ ],
  "trav-nuvem": [
   "trav-nuvem-z1.webp",
   "trav-nuvem-z2.webp"
