@@ -201,7 +201,7 @@ const PRODUTOS = [
     desc: "Base baú com espaço para guardar roupa de cama e outros itens.",
     dif: ["Espaço de armazenamento"],
     tamanhos: [["Solteiro 88×188x25", venda(514.39, 135.20), "CKR-BAUVAZ-88", 1]] },
-  { nome: "Conjugado Solteiro vazada", cat: "base", img: "Conjugada com Auxiliar.webp",
+  { nome: "Conjugado Solteiro vazada", cat: "base", img: "Conjugada com Auxiliar",
     desc: "Base conjugada vazada para auxiliar.",
     dif: ["Espaço para auxiliar"],
     tamanhos: [["Solteiro 88×188x37", venda(353.20, 135.20), "CKR-conjug-88", 1]] },
