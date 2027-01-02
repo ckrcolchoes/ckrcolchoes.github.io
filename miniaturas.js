@@ -95,10 +95,6 @@ const MINIS = {
   "base_vazada1.webp",
   "base_vazada2.webp"
  ],
- "conjugada_vaz1": [
-  "conjugada_vaz.webp",
-  "conjugada_vaz2.webp"
- ],
  "base_bau_solteiro": [
   "tecido_bau_solteiro.webp",
   "pistao_bau_solteiro.webp"
