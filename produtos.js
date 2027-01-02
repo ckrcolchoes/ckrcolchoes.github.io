@@ -133,7 +133,7 @@ const PRODUTOS = [
   { nome: "FIT SPRING POCKET", cat: "colchao", img: "FIT SPRING POCKET", desconto: 0,
     desc: "Molas superpocket ensacadas. Conforto extra com ótimo custo-benefício.",
     dif: ["Molas superpocket ensacadas", "Revestimento em malha"],
-    tamanhos: [["Casal 138×188X30", 2120.33, "1041528678", 0]] },
+    tamanhos: [["Casal 138×188X30", 2120.33, "1041528678", 1]] },
   { nome: "Iso Superpocket", cat: "colchao", img: "iso-superpocket", desconto: 0,
     desc: "Molas superpocket ensacadas e lâmina de EPS. Conforto extra com ótimo custo-benefício.",
     dif: ["Molas superpocket ensacadas", "Lâmina de EPS", "Revestimento em malha"],
